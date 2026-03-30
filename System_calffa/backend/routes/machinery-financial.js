@@ -2,6 +2,7 @@
 const express = require('express');
 const router = express.Router();
 const pool = require('../db');
+const { createFinancialBlock } = require('../services/machineryBlockchainService');
 
 // Middleware to verify financial access and get user's barangay
 // Admin: can view all (but only profit/reports tabs in frontend)
@@ -187,6 +188,24 @@ router.post('/expenses', verifyTreasurerAccess, async (req, res) => {
        fuel_and_oil, labor_cost, per_diem, repair_and_maintenance, office_supply,
        communication_expense, utilities_expense, sundries, user_id]
     );
+
+    await createFinancialBlock({
+      transaction_type: 'expense_recorded',
+      machinery_id,
+      booking_id: null,
+      income_amount: 0,
+      expense_amount: Number(total_amount),
+      net_profit: 0,
+      barangay_distribution: null,
+      created_by: user_id,
+      metadata: {
+        source_table: 'machinery_expenses',
+        source_id: result.insertId,
+        date_of_expense,
+        particulars,
+        reference_number: reference_number.trim()
+      }
+    });
     
     res.json({ 
       success: true, 
@@ -363,6 +382,23 @@ router.post('/income', verifyTreasurerAccess, async (req, res) => {
        VALUES (?, ?, ?, ?, ?, ?)`,
       [machinery_id, booking_id, date_of_income, income_amount, remarks, user_id]
     );
+
+    await createFinancialBlock({
+      transaction_type: 'income_recorded',
+      machinery_id,
+      booking_id,
+      income_amount: Number(income_amount),
+      expense_amount: 0,
+      net_profit: 0,
+      barangay_distribution: null,
+      created_by: user_id,
+      metadata: {
+        source_table: 'machinery_income',
+        source_id: result.insertId,
+        date_of_income,
+        remarks: remarks || null
+      }
+    });
     
     res.json({ 
       success: true, 
@@ -436,6 +472,23 @@ router.get('/profit-summary', verifyFinancialAccess, async (req, res) => {
     const totalIncome = incomeResult[0].total_income || 0;
     const totalExpenses = expenseResult[0].total_expenses || 0;
     const netProfit = totalIncome - totalExpenses;
+
+    await createFinancialBlock({
+      transaction_type: 'profit_computed',
+      machinery_id: null,
+      booking_id: null,
+      income_amount: Number(totalIncome),
+      expense_amount: Number(totalExpenses),
+      net_profit: Number(netProfit),
+      barangay_distribution: null,
+      created_by: req.query.user_id || null,
+      metadata: {
+        start_date: start_date || null,
+        end_date: end_date || null,
+        barangay_id: userRole === 'admin' ? (barangay_id || null) : (userBarangayId || null),
+        computed_at: new Date().toISOString()
+      }
+    });
     
     res.json({ 
       success: true, 
@@ -528,6 +581,8 @@ router.get('/ar', verifyFinancialAccess, async (req, res) => {
         mb.total_price,
         COALESCE(mb.total_paid, 0) as amount_collected,
         (mb.total_price - COALESCE(mb.total_paid, 0)) as remaining_balance,
+        COALESCE(mb.pending_interest, 0) as pending_interest,
+        mb.interest_applied_date,
         mb.status as booking_status,
         mb.payment_status
       FROM machinery_bookings mb
@@ -653,7 +708,7 @@ router.post('/collections', verifyTreasurerAccess, async (req, res) => {
     
     // Get booking details
     const [booking] = await pool.execute(
-      'SELECT total_price, total_paid FROM machinery_bookings WHERE id = ?',
+      'SELECT total_price, total_paid, booking_date, pending_interest FROM machinery_bookings WHERE id = ?',
       [booking_id]
     );
     
@@ -662,11 +717,44 @@ router.post('/collections', verifyTreasurerAccess, async (req, res) => {
     }
     
     const currentTotalPaid = parseFloat(booking[0].total_paid) || 0;
-    const totalPrice = parseFloat(booking[0].total_price) || 0;
+    let totalPrice = parseFloat(booking[0].total_price) || 0;
     const collectionAmt = parseFloat(collection_amount);
+    const existingInterest = parseFloat(booking[0].pending_interest) || 0;
+    
+    // Determine if interest should actually be applied
+    let interestAmt = 0;
+    if (include_interest && payment_type === 'partial') {
+      // Prevent duplicate interest - only allow if no interest was previously applied
+      if (existingInterest > 0) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Interest has already been applied to this booking. It can only be applied once.' 
+        });
+      }
+      
+      // Interest can only be decided on the first payment (no prior payments)
+      if (currentTotalPaid > 0.01) {
+        return res.status(400).json({ 
+          success: false, 
+          message: 'Interest can only be applied on the first partial payment. The decision window has passed.' 
+        });
+      }
+      
+      interestAmt = parseFloat(interest_amount) || 0;
+    }
+    
+    // If interest is applied, add it to total_price (one-time increase)
+    if (interestAmt > 0) {
+      totalPrice += interestAmt;
+      await pool.execute(
+        `UPDATE machinery_bookings SET total_price = ?, pending_interest = ?, interest_applied_date = ? WHERE id = ?`,
+        [totalPrice, interestAmt, collection_date, booking_id]
+      );
+    }
+    
     const newTotalPaid = currentTotalPaid + collectionAmt;
     
-    // Validate collection amount doesn't exceed remaining balance
+    // Validate collection amount doesn't exceed remaining balance (after interest added)
     const remainingBalance = totalPrice - currentTotalPaid;
     if (collectionAmt > remainingBalance + 0.01) { // small tolerance for floating point
       return res.status(400).json({ 
@@ -675,30 +763,37 @@ router.post('/collections', verifyTreasurerAccess, async (req, res) => {
       });
     }
     
-    // Insert payment record with new fields for tracking payment type and interest
+    // Insert payment record — only store interest fields when actually applied
+    const actualInterestAmount = interestAmt > 0 ? interestAmt : 0;
+    const actualInterestApplied = interestAmt > 0 ? 1 : 0;
+    const actualInterestSeason = interestAmt > 0 ? interest_season : 0;
+    
     const [result] = await pool.execute(
       `INSERT INTO machinery_booking_payments 
        (booking_id, payment_date, amount, payment_method, receipt_number, remarks, recorded_by, payment_type, interest_amount, interest_applied, interest_season)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [booking_id, collection_date, collection_amount, payment_method, receipt_number.trim(), remarks, user_id, payment_type, interest_amount || 0, include_interest ? 1 : 0, interest_season]
+      [booking_id, collection_date, collection_amount, payment_method, receipt_number.trim(), remarks, user_id, payment_type, actualInterestAmount, actualInterestApplied, actualInterestSeason]
     );
     
     // Update booking with new total_paid and payment_date
     let paymentStatus = 'Unpaid';
-    if (newTotalPaid >= parseFloat(booking[0].total_price)) {
+    if (newTotalPaid >= totalPrice) {
       paymentStatus = 'Paid';
     } else if (newTotalPaid > 0) {
       paymentStatus = 'Partial';
     }
     
+    const newRemainingBalance = totalPrice - newTotalPaid;
+    
     await pool.execute(
       `UPDATE machinery_bookings 
        SET total_paid = ?, 
+           remaining_balance = ?,
            payment_status = ?,
            payment_date = ?,
            last_payment_date = ?
        WHERE id = ?`,
-      [newTotalPaid, paymentStatus, collection_date, collection_date, booking_id]
+      [newTotalPaid, newRemainingBalance, paymentStatus, collection_date, collection_date, booking_id]
     );
 
     // Update income entry: delete old and insert fresh with cumulative total_paid
@@ -716,6 +811,31 @@ router.post('/collections', verifyTreasurerAccess, async (req, res) => {
        WHERE mb.id = ?`,
       [booking_id, collection_date, user_id, booking_id]
     );
+
+    const [incomeRow] = await pool.execute(
+      'SELECT machinery_id, income_amount FROM machinery_income WHERE booking_id = ? LIMIT 1',
+      [booking_id]
+    );
+
+    if (incomeRow.length > 0) {
+      await createFinancialBlock({
+        transaction_type: 'income_recorded',
+        machinery_id: incomeRow[0].machinery_id,
+        booking_id,
+        income_amount: Number(incomeRow[0].income_amount || 0),
+        expense_amount: 0,
+        net_profit: 0,
+        barangay_distribution: null,
+        created_by: user_id,
+        metadata: {
+          source_table: 'machinery_income',
+          generated_from: 'collections',
+          collection_amount: Number(collection_amount),
+          payment_type,
+          interest_applied: include_interest
+        }
+      });
+    }
     
     res.json({ 
       success: true, 
@@ -729,6 +849,116 @@ router.post('/collections', verifyTreasurerAccess, async (req, res) => {
   } catch (error) {
     console.error('Error recording collection:', error);
     res.status(500).json({ success: false, message: 'Failed to record collection' });
+  }
+});
+
+// POST generate profit distribution record and blockchain block (treasurer only)
+router.post('/profit-distribution/generate', verifyTreasurerAccess, async (req, res) => {
+  try {
+    const { start_date, end_date, distribution_period } = req.body;
+    const userBarangayId = req.userBarangayId;
+    const userId = req.body.user_id;
+
+    let incomeQuery = `
+      SELECT COALESCE(SUM(minc.income_amount), 0) AS total_income
+      FROM machinery_income minc
+      LEFT JOIN machinery_inventory mi ON minc.machinery_id = mi.id
+      WHERE 1=1
+    `;
+
+    let expenseQuery = `
+      SELECT COALESCE(SUM(me.total_amount), 0) AS total_expenses
+      FROM machinery_expenses me
+      LEFT JOIN machinery_inventory mi ON me.machinery_id = mi.id
+      WHERE 1=1
+    `;
+
+    const incomeParams = [];
+    const expenseParams = [];
+
+    if (userBarangayId) {
+      incomeQuery += ' AND mi.barangay_id = ?';
+      expenseQuery += ' AND mi.barangay_id = ?';
+      incomeParams.push(userBarangayId);
+      expenseParams.push(userBarangayId);
+    }
+
+    if (start_date) {
+      incomeQuery += ' AND minc.date_of_income >= ?';
+      expenseQuery += ' AND me.date_of_expense >= ?';
+      incomeParams.push(start_date);
+      expenseParams.push(start_date);
+    }
+
+    if (end_date) {
+      incomeQuery += ' AND minc.date_of_income <= ?';
+      expenseQuery += ' AND me.date_of_expense <= ?';
+      incomeParams.push(end_date);
+      expenseParams.push(end_date);
+    }
+
+    const [incomeResult] = await pool.execute(incomeQuery, incomeParams);
+    const [expenseResult] = await pool.execute(expenseQuery, expenseParams);
+
+    const totalIncome = Number(incomeResult[0].total_income || 0);
+    const totalExpenses = Number(expenseResult[0].total_expenses || 0);
+    const netProfit = totalIncome - totalExpenses;
+
+    if (netProfit <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No positive net profit available for distribution.'
+      });
+    }
+
+    const distribution = {
+      organization_share: Number((netProfit * 0.30).toFixed(2)),
+      training_share: Number((netProfit * 0.20).toFixed(2)),
+      members_share: Number((netProfit * 0.50).toFixed(2))
+    };
+
+    const periodLabel = distribution_period || `${start_date || 'beginning'} to ${end_date || 'present'}`;
+
+    const [insertResult] = await pool.execute(
+      `INSERT INTO machinery_profit_distribution
+        (distribution_period, total_machinery_income, total_machinery_expenses, distribution_created_by)
+       VALUES (?, ?, ?, ?)`,
+      [periodLabel, totalIncome, totalExpenses, userId]
+    );
+
+    await createFinancialBlock({
+      transaction_type: 'profit_distribution_generated',
+      machinery_id: null,
+      booking_id: null,
+      income_amount: totalIncome,
+      expense_amount: totalExpenses,
+      net_profit: netProfit,
+      barangay_distribution: distribution,
+      created_by: userId,
+      metadata: {
+        distribution_id: insertResult.insertId,
+        distribution_period: periodLabel,
+        start_date: start_date || null,
+        end_date: end_date || null,
+        barangay_id: userBarangayId || null
+      }
+    });
+
+    res.json({
+      success: true,
+      message: 'Profit distribution generated and recorded to blockchain.',
+      distribution: {
+        id: insertResult.insertId,
+        distribution_period: periodLabel,
+        total_income: totalIncome,
+        total_expenses: totalExpenses,
+        net_profit: netProfit,
+        ...distribution
+      }
+    });
+  } catch (error) {
+    console.error('Error generating profit distribution:', error);
+    res.status(500).json({ success: false, message: 'Failed to generate profit distribution' });
   }
 });
 
@@ -777,12 +1007,15 @@ router.delete('/collections/:id', verifyFinancialAccess, async (req, res) => {
       paymentStatus = 'Partial';
     }
     
+    const deleteRemainingBalance = parseFloat(booking[0].total_price) - newTotalPaid;
+    
     await pool.execute(
       `UPDATE machinery_bookings 
        SET total_paid = ?, 
+           remaining_balance = ?,
            payment_status = ?
        WHERE id = ?`,
-      [newTotalPaid, paymentStatus, booking_id]
+      [newTotalPaid, deleteRemainingBalance, paymentStatus, booking_id]
     );
     
     res.json({ success: true, message: 'Collection deleted successfully' });

@@ -65,15 +65,23 @@
 
             <div class="ig-actions">
               <span class="action-right">
-                <span class="bookmark">??</span>
                 <button
-                  v-if="canDeleteAnnouncement"
+                  v-if="canEditAnnouncement(item)"
+                  class="icon-btn edit-btn"
+                  type="button"
+                  title="Edit announcement"
+                  @click="openEditModalFn(item)"
+                >
+                  ✎
+                </button>
+                <button
+                  v-if="canDeleteAnnouncement(item)"
                   class="icon-btn delete-btn"
                   type="button"
                   title="Delete announcement"
                   @click="openDeleteModal(item.id)"
                 >
-                  ??
+                  🗑️
                 </button>
               </span>
             </div>
@@ -109,6 +117,29 @@
       </div>
     </div>
 
+    <div v-if="openEditModal" class="modal-backdrop" @click.self="closeEditModal">
+      <div class="modal">
+        <h3>Edit Announcement</h3>
+        <label>Title</label>
+        <input v-model="editForm.title" type="text" maxlength="255" />
+
+        <label>Content</label>
+        <textarea v-model="editForm.content" rows="6"></textarea>
+
+        <label>Update Image (optional)</label>
+        <input type="file" accept="image/*" @change="onEditImageSelected" />
+        <p v-if="editForm.imageFileName" class="file-name">Selected: {{ editForm.imageFileName }}</p>
+        <p v-if="editingAnnouncement?.image && !editForm.imageFileName" class="file-name">Current image will be kept</p>
+
+        <div class="modal-actions">
+          <button class="btn" type="button" @click="closeEditModal">Cancel</button>
+          <button class="btn primary" type="button" :disabled="submitting" @click="submitEditAnnouncement">
+            {{ submitting ? 'Updating...' : 'Update' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div v-if="openDeleteConfirmModal" class="modal-backdrop" @click.self="closeDeleteModal">
       <div class="modal delete-modal">
         <h3>Confirm Deletion</h3>
@@ -132,9 +163,19 @@ const API_ORIGIN = 'http://localhost:3000'
 const authStore = useAuthStore()
 const router = useRouter()
 const userRole = computed(() => (authStore.currentUser?.role || '').toLowerCase())
+const userId = computed(() => authStore.currentUser?.id)
 const token = computed(() => authStore.token)
 const canCreateAnnouncement = computed(() => ['president', 'admin'].includes(userRole.value))
-const canDeleteAnnouncement = computed(() => ['president', 'admin'].includes(userRole.value))
+
+const canEditAnnouncement = (item) => {
+  if (!userId.value) return false
+  return item.author_id === userId.value
+}
+
+const canDeleteAnnouncement = (item) => {
+  if (!userId.value) return false
+  return item.author_id === userId.value
+}
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -148,9 +189,17 @@ const announcements = ref([])
 const searchTitle = ref('')
 const sortOrder = ref('newest')
 const openCreateModal = ref(false)
+const openEditModal = ref(false)
 const openDeleteConfirmModal = ref(false)
 const pendingDeleteAnnouncementId = ref(null)
+const editingAnnouncement = ref(null)
 const createForm = ref({
+  title: '',
+  content: '',
+  imageFile: null,
+  imageFileName: ''
+})
+const editForm = ref({
   title: '',
   content: '',
   imageFile: null,
@@ -295,6 +344,85 @@ const closeCreateModal = () => {
     content: '',
     imageFile: null,
     imageFileName: ''
+  }
+}
+
+const openEditModalFn = (item) => {
+  if (!canEditAnnouncement(item)) {
+    errorMessage.value = 'You can only edit your own announcements.'
+    return
+  }
+  editingAnnouncement.value = item
+  editForm.value = {
+    title: item.title,
+    content: item.content,
+    imageFile: null,
+    imageFileName: ''
+  }
+  openEditModal.value = true
+}
+
+const closeEditModal = () => {
+  openEditModal.value = false
+  editingAnnouncement.value = null
+  editForm.value = {
+    title: '',
+    content: '',
+    imageFile: null,
+    imageFileName: ''
+  }
+}
+
+const onEditImageSelected = (event) => {
+  const file = event.target.files?.[0] || null
+  editForm.value.imageFile = file
+  editForm.value.imageFileName = file ? file.name : ''
+}
+
+const submitEditAnnouncement = async () => {
+  clearMessages()
+  if (!editingAnnouncement.value) return
+
+  const title = editForm.value.title.trim()
+  const content = editForm.value.content.trim()
+
+  if (!title || !content) {
+    errorMessage.value = 'Title and content are required.'
+    return
+  }
+
+  const formData = new FormData()
+  formData.append('title', title)
+  formData.append('content', content)
+  if (editForm.value.imageFile) {
+    formData.append('image', editForm.value.imageFile)
+  }
+
+  submitting.value = true
+  try {
+    const response = await fetch(`/api/announcements/${editingAnnouncement.value.id}`, {
+      method: 'PUT',
+      headers: authHeaders(),
+      body: formData
+    })
+    const data = await response.json()
+
+    if (response.status === 401) {
+      handleUnauthorized(data.message || 'Session expired. Please log in again.')
+      return
+    }
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.message || 'Failed to update announcement')
+    }
+
+    successMessage.value = data.message || 'Announcement updated successfully.'
+    closeEditModal()
+    await fetchAnnouncements()
+  } catch (err) {
+    errorMessage.value = err.message || 'Failed to update announcement'
+  } finally {
+    submitting.value = false
   }
 }
 
@@ -490,8 +618,9 @@ h1 { margin: 0; font-size: clamp(2rem, 2.2vw, 2.9rem); }
   width: 100%;
   display: block;
   height: 210px;
-  object-fit: cover;
+  object-fit: contain;
   flex-shrink: 0;
+  background: #f5f5f5;
 }
 .ig-image-fallback {
   height: 210px;
@@ -625,4 +754,5 @@ h1 { margin: 0; font-size: clamp(2rem, 2.2vw, 2.9rem); }
   }
 }
 </style>
+
 

@@ -28,7 +28,7 @@
         <div class="profile-header-info">
           <h1 class="profile-name">{{ profile.full_name || 'Your Name' }}</h1>
           <p class="profile-ref">{{ profile.reference_number }}</p>
-          <p class="profile-barangay">📍 {{ profile.address || 'No barangay assigned' }}</p>
+          <p class="profile-barangay">📍 {{ profile.barangay_name || profile.address || 'No barangay assigned' }}</p>
         </div>
       </div>
 
@@ -65,6 +65,14 @@
               <option value="None">None</option>
             </select>
           </div>
+          <div class="form-group">
+            <label>Address</label>
+            <input
+              type="text"
+              v-model="profile.address"
+              placeholder="Enter your street address"
+            />
+          </div>
         </div>
 
         <div class="readonly-section">
@@ -74,7 +82,7 @@
           </div>
           <div class="readonly-field">
             <label>Barangay</label>
-            <span>{{ profile.address || '—' }}</span>
+            <span>{{ profile.barangay_name || profile.address || '—' }}</span>
           </div>
         </div>
 
@@ -113,7 +121,8 @@ const profile = ref({
   phone_number: authStore.currentUser?.phone_number || '',
   educational_status: authStore.currentUser?.educational_status || '',
   reference_number: authStore.currentUser?.reference_number || '',
-  address: authStore.currentUser?.address || authStore.currentUser?.barangay_name || ''
+  address: authStore.currentUser?.address || authStore.currentUser?.barangay_name || '',
+  barangay_name: authStore.currentUser?.barangay_name || ''
 })
 
 const saving = ref(false)
@@ -133,7 +142,13 @@ const profilePictureUrl = computed(() => {
     return URL.createObjectURL(profilePictureFile.value)
   }
   if (authStore.currentUser?.profile_picture) {
-    return `http://localhost:3000${authStore.currentUser.profile_picture}`
+    const pictureUrl = authStore.currentUser.profile_picture
+    // Check if it's already a full URL (Google profile pictures are https://)
+    if (pictureUrl.startsWith('http://') || pictureUrl.startsWith('https://')) {
+      return pictureUrl
+    }
+    // Otherwise, prepend localhost for uploaded pictures
+    return `http://localhost:3000${pictureUrl}`
   }
   return null
 })
@@ -225,7 +240,8 @@ const saveProfile = async () => {
       body: JSON.stringify({
         full_name: profile.value.full_name,
         phone_number: profile.value.phone_number,
-        educational_status: profile.value.educational_status
+        educational_status: profile.value.educational_status,
+        address: profile.value.address
       })
     })
 
@@ -254,10 +270,66 @@ const saveProfile = async () => {
   }
 }
 
+const fetchUserProfile = async () => {
+  try {
+    const userId = authStore.currentUser?.id
+    if (!userId) {
+      console.warn('User ID not found, skipping profile fetch')
+      return
+    }
+
+    const response = await fetch(`http://localhost:3000/api/farmers/${userId}/profile`, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${authStore.token}`
+      }
+    })
+
+    if (!response.ok) {
+      console.error('Failed to fetch profile:', response.statusText)
+      return
+    }
+
+    const data = await response.json()
+    
+    if (data.success && data.farmer) {
+      const farmer = data.farmer
+      
+      // Update profile with fresh data from server
+      profile.value = {
+        full_name: farmer.full_name || '',
+        phone_number: farmer.phone_number || '',
+        educational_status: farmer.educational_status || '',
+        reference_number: farmer.reference_number || '',
+        address: farmer.address || '',
+        barangay_name: farmer.barangay_name || ''
+      }
+      
+      // Update authStore with fresh data for future use
+      authStore.currentUser = {
+        ...authStore.currentUser,
+        phone_number: farmer.phone_number,
+        educational_status: farmer.educational_status,
+        address: farmer.address,
+        profile_picture: farmer.profile_picture,
+        barangay_name: farmer.barangay_name,
+        email: farmer.email
+      }
+      localStorage.setItem('currentUser', JSON.stringify(authStore.currentUser))
+    }
+  } catch (error) {
+    console.error('Error fetching user profile:', error)
+  }
+}
+
 onMounted(async () => {
   if (!authStore.currentUser) {
     router.push('/login')
+    return
   }
+  
+  // Fetch fresh profile data from server to ensure all fields are populated
+  await fetchUserProfile()
 })
 </script>
 

@@ -13,6 +13,7 @@ const pool = require('../db');
 // Import authentication middleware and helpers
 const { verifyToken, isAdmin } = require('../middleware/auth');
 const { getUserBarangayContext, getBarangayOfficers, getBarangayFarmers } = require('../utils/barangayHelpers');
+const { hasFarmersEmailColumn } = require('../utils/googleAuth');
 
 // Configure multer for profile picture uploads
 const storage = multer.diskStorage({
@@ -58,7 +59,50 @@ router.post('/register', async (req, res) => {
     if (!reference_number || !full_name || !date_of_birth || !address || !phone_number || !educational_status || !password) {
       return res.status(400).json({ 
         success: false, 
-        message: 'All fields are required: reference_number, full_name, date_of_birth, address, phone_number, educational_status, password' 
+        message: 'All fields are required: reference_number, full_name, date_of_birth, address, phone_number, educational_status, password'
+      });
+    }
+
+    // Validate age (must be 18 years or older)
+    const birthDate = new Date(date_of_birth);
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    if (age < 18) {
+      return res.status(400).json({ 
+        success: false, 
+        message: `You must be at least 18 years old to register. You are currently ${age} years old.` 
+      });
+    }
+
+    // Validate phone number (must be exactly 11 digits)
+    const phoneDigitsOnly = phone_number.replace(/\D/g, '');
+    if (phoneDigitsOnly.length !== 11) {
+      return res.status(400).json({ 
+        success: false, 
+        message: `Phone number must be exactly 11 digits. You entered ${phoneDigitsOnly.length} digits.` 
+      });
+    }
+
+    // Validate password (minimum 8 characters with letters and numbers)
+    if (password.length < 8) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Password must be at least 8 characters long' 
+      });
+    }
+    
+    const hasLetters = /[a-zA-Z]/.test(password);
+    const hasNumbers = /[0-9]/.test(password);
+    
+    if (!hasLetters || !hasNumbers) {
+      return res.status(400).json({ 
+        success: false, 
+        message: 'Password must contain both letters and numbers' 
       });
     }
 
@@ -95,18 +139,18 @@ router.post('/register', async (req, res) => {
     // Hash password
     const password_hash = await bcrypt.hash(password, 10);
 
-    // Insert into database (status pending by default)
+    // Insert into database (status pending by default, membership_status member by default)
     const [result] = await pool.execute(
       `INSERT INTO farmers 
-       (reference_number, full_name, date_of_birth, address, phone_number, educational_status, password_hash, role, barangay_id, status) 
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')`,
+       (reference_number, full_name, date_of_birth, address, phone_number, educational_status, password_hash, role, barangay_id, status, membership_status) 
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'member')`,
       [reference_number, full_name, date_of_birth, address, phone_number, educational_status || null, password_hash, userRole, barangay_id || null]
     );
 
     res.json({ 
       success: true, 
       message: `${userRole === 'admin' ? 'Admin' : userRole === 'farmer' ? 'Farmer' : 'Officer'} registered successfully! ${userRole === 'farmer' ? 'Pending approval from admin.' : 'Pending assignment and approval.'}`, 
-      farmerId: result.insertId 
+      farmerId: result.insertId
     });
 
   } catch (err) {
@@ -134,7 +178,7 @@ router.post('/login', async (req, res) => {
     const { reference_number, password } = req.body;
 
     const [rows] = await pool.execute(
-      `SELECT id, reference_number, full_name, date_of_birth, address, phone_number, educational_status, role, barangay_id, status, password_hash, profile_picture
+      `SELECT id, reference_number, full_name, date_of_birth, address, phone_number, educational_status, role, barangay_id, status, membership_status, password_hash, profile_picture
        FROM farmers WHERE reference_number = ?`,
       [reference_number]
     );
@@ -167,7 +211,7 @@ router.post('/login', async (req, res) => {
     const { password_hash, ...farmerData } = farmer;
 
     const token = jwt.sign(
-      { id: farmer.id, reference_number: farmer.reference_number, role: farmer.role, barangay_id: farmer.barangay_id },
+      { id: farmer.id, reference_number: farmer.reference_number, role: farmer.role, barangay_id: farmer.barangay_id, membership_status: farmer.membership_status },
       process.env.JWT_SECRET || 'your-secret-key',
       { expiresIn: '24h' }
     );
@@ -318,10 +362,9 @@ router.get('/', async (req, res) => {
         f.barangay_id,
         b.name AS barangay_name,
         f.status, 
-        f.primary_crop, 
+        f.membership_status,
         f.land_area, 
         f.farm_location, 
-        f.membership_type, 
         f.registered_on, 
         f.profile_picture
       FROM farmers f
@@ -347,12 +390,54 @@ router.get('/', async (req, res) => {
 });
 
 // -----------------------------
+// GET FARMER PROFILE
+// Returns complete farmer profile including barangay information
+// Used by Settings page to display full profile data
+// -----------------------------
+router.get('/:id/profile', async (req, res) => {
+  try {
+    const farmerId = parseInt(req.params.id);
+
+    if (!farmerId) {
+      return res.status(400).json({ success: false, message: 'Invalid farmer ID' });
+    }
+
+    // Check if email column exists
+    const hasEmailColumn = await hasFarmersEmailColumn(pool);
+    
+    // Build select fields dynamically
+    const emailField = hasEmailColumn ? 'f.email,' : '';
+
+    // Get farmer with barangay information
+    const [farmers] = await pool.execute(
+      `SELECT f.id, f.reference_number, f.full_name, ${emailField} f.date_of_birth, f.address, 
+              f.phone_number, f.educational_status, f.role, f.status, f.land_area, 
+              f.farm_location, f.profile_picture, f.barangay_id, f.membership_status,
+              b.name as barangay_name, b.location as barangay_location
+       FROM farmers f 
+       LEFT JOIN barangays b ON f.barangay_id = b.id 
+       WHERE f.id = ?`,
+      [farmerId]
+    );
+
+    if (farmers.length === 0) {
+      return res.status(404).json({ success: false, message: 'Farmer not found' });
+    }
+
+    res.json({ success: true, farmer: farmers[0] });
+  } catch (err) {
+    console.error('Error fetching farmer profile:', err.message);
+    res.status(500).json({ success: false, message: 'Error fetching farmer profile', error: err.message });
+  }
+});
+
+// -----------------------------
 // UPDATE FARMER PROFILE
 // -----------------------------
 router.put('/:id/profile', async (req, res) => {
   try {
     const farmerId = parseInt(req.params.id);
-    const { full_name, address, phone_number, date_of_birth, educational_status, primary_crop, land_area, farm_location, membership_type, barangay_id } = req.body;
+    const { full_name, address, phone_number, date_of_birth, educational_status, land_area, farm_location, barangay_id } = req.body;
 
     if (!farmerId) return res.status(400).json({ success: false, message: 'Invalid farmer ID' });
 
@@ -380,10 +465,6 @@ router.put('/:id/profile', async (req, res) => {
       updates.push('educational_status = ?');
       values.push(educational_status);
     }
-    if (primary_crop) {
-      updates.push('primary_crop = ?');
-      values.push(primary_crop);
-    }
     if (land_area !== undefined) {
       updates.push('land_area = ?');
       values.push(land_area);
@@ -391,10 +472,6 @@ router.put('/:id/profile', async (req, res) => {
     if (farm_location) {
       updates.push('farm_location = ?');
       values.push(farm_location);
-    }
-    if (membership_type) {
-      updates.push('membership_type = ?');
-      values.push(membership_type);
     }
     if (barangay_id !== undefined && barangay_id !== null) {
       // Validate barangay exists
@@ -424,7 +501,7 @@ router.put('/:id/profile', async (req, res) => {
 
     // Get updated farmer data
     const [farmer] = await pool.execute(
-      `SELECT f.id, f.reference_number, f.full_name, f.date_of_birth, f.address, f.phone_number, f.educational_status, f.role, f.status, f.primary_crop, f.land_area, f.farm_location, f.membership_type, f.profile_picture, f.barangay_id, b.name as barangay_name 
+      `SELECT f.id, f.reference_number, f.full_name, f.date_of_birth, f.address, f.phone_number, f.educational_status, f.role, f.status, f.land_area, f.farm_location, f.profile_picture, f.barangay_id, b.name as barangay_name 
        FROM farmers f 
        LEFT JOIN barangays b ON f.barangay_id = b.id 
        WHERE f.id = ?`,
@@ -528,7 +605,7 @@ router.post('/:id/approve', async (req, res) => {
       }
     }
 
-    // Update farmer status, role, and barangay
+    // Update farmer status, role, barangay, and optionally membership_status
     let updateQuery = 'UPDATE farmers SET status = ?';
     let updateParams = ['approved'];
     
@@ -540,6 +617,12 @@ router.post('/:id/approve', async (req, res) => {
     if (targetBarangayId && targetBarangayId !== farmer[0].barangay_id) {
       updateQuery += ', barangay_id = ?';
       updateParams.push(targetBarangayId);
+    }
+
+    // Allow changing membership status during approval
+    if (req.body.membership_status && ['member', 'non-member'].includes(req.body.membership_status)) {
+      updateQuery += ', membership_status = ?';
+      updateParams.push(req.body.membership_status);
     }
 
     updateQuery += ' WHERE id = ?';
@@ -650,8 +733,98 @@ router.post('/:id/reject', async (req, res) => {
   }
 });
 
+// -----------------------------// UPDATE MEMBERSHIP STATUS (ADMIN or PRESIDENT)
+// Used by admin/president to change member/non-member status
+// This is typically used during account verification
 // -----------------------------
-// UPDATE FARMER STATUS (ADMIN)
+router.put('/:id/membership-status', async (req, res) => {
+  try {
+    const farmerId = parseInt(req.params.id);
+    const { membership_status } = req.body;
+
+    if (!farmerId) return res.status(400).json({ success: false, message: 'Invalid farmer ID' });
+    if (!membership_status || !['member', 'non-member'].includes(membership_status)) {
+      return res.status(400).json({ success: false, message: 'Invalid membership_status. Must be "member" or "non-member"' });
+    }
+
+    // Extract token and verify authorization
+    const token = req.headers.authorization?.split(' ')[1];
+    let changerRole = 'guest';
+    let changerBarangayId = null;
+    let canChange = false;
+
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+        const [changers] = await pool.execute('SELECT role, barangay_id FROM farmers WHERE id = ?', [decoded.id]);
+        
+        if (changers.length > 0) {
+          changerRole = changers[0].role;
+          changerBarangayId = changers[0].barangay_id;
+          canChange = changerRole === 'admin' || changerRole === 'president';
+        }
+      } catch (err) {
+        canChange = false;
+      }
+    }
+
+    // Only admin or president can change membership status
+    if (!canChange) {
+      return res.status(403).json({ 
+        success: false, 
+        message: 'You do not have permission to change membership status. Only Admins and Presidents can do this.' 
+      });
+    }
+
+    // Get farmer details
+    const [farmer] = await pool.execute('SELECT full_name, barangay_id, membership_status as current_membership_status FROM farmers WHERE id = ?', [farmerId]);
+    if (farmer.length === 0) return res.status(404).json({ success: false, message: 'Farmer not found' });
+
+    // Check barangay authorization for presidents
+    if (changerRole === 'president' && changerBarangayId !== farmer[0].barangay_id) {
+      return res.status(403).json({ 
+        success: false, 
+        message: `President can only change membership status for members from their own barangay.` 
+      });
+    }
+
+    // Update membership status
+    const [result] = await pool.execute(
+      'UPDATE farmers SET membership_status = ? WHERE id = ?', 
+      [membership_status, farmerId]
+    );
+    
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ success: false, message: 'Farmer not found' });
+    }
+
+    // Log membership status change activity
+    try {
+      await pool.execute(
+        `INSERT INTO activity_logs (farmer_id, barangay_id, activity_type, activity_description, metadata)
+         VALUES (?, ?, 'membership_change', ?, ?)`,
+        [farmerId, farmer[0].barangay_id, `Membership status changed from ${farmer[0].current_membership_status} to ${membership_status} by ${changerRole}`, JSON.stringify({ membership_status, previous_status: farmer[0].current_membership_status, changed_by: changerRole })]
+      );
+    } catch (logErr) {
+      console.error('Error logging membership status change:', logErr);
+    }
+
+    console.log(`✓ Updated membership status for farmer ${farmerId} (${farmer[0].full_name}) to: ${membership_status}`);
+
+    res.json({ 
+      success: true, 
+      message: `Membership status updated to ${membership_status} successfully`,
+      membership_status,
+      farmer_id: farmerId,
+      farmer_name: farmer[0].full_name
+    });
+  } catch (err) {
+    console.error('Error updating membership status:', err.message);
+    res.status(500).json({ success: false, message: 'Error updating membership status', error: err.message });
+  }
+});
+
+// -----------------------------// UPDATE FARMER STATUS (ADMIN)
 // -----------------------------
 router.put('/:id/status', async (req, res) => {
   try {
@@ -733,7 +906,10 @@ router.put('/:id/role', async (req, res) => {
   }
 });
 
-// -----------------------------
+// PUT UPDATE FARMER MEMBERSHIP STATUS
+// NOTE: membership-status route is defined above with authorization + audit logging.
+
+// ----------------------------
 // DELETE FARMER (ADMIN)
 // -----------------------------
 router.delete('/:id', async (req, res) => {

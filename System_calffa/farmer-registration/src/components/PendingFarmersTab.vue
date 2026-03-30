@@ -57,6 +57,7 @@
             <th>Phone Number</th>
             <th>Education</th>
             <th>Role</th>
+            <th>Membership Status</th>
             <th>Barangay</th>
             <th>Registered Date</th>
             <th>Actions</th>
@@ -85,6 +86,17 @@
                 <option value="business_manager">💼 Business Manager</option>
                 <option value="agriculturist">🌱 Agriculturist</option>
                 <option value="admin">👨‍💼 Admin</option>
+              </select>
+            </td>
+            <td>
+              <select 
+                :value="member.membership_status || 'member'" 
+                @change="updateMembershipStatus(member.id, $event.target.value)"
+                class="role-select"
+                :disabled="processingId === member.id"
+              >
+                <option value="member">✓ Member</option>
+                <option value="non-member">✗ Non-Member</option>
               </select>
             </td>
             <td>{{ member.barangay_name || 'Not assigned' }}</td>
@@ -132,7 +144,7 @@
 import { ref, computed } from 'vue'
 import { useAuthStore } from '../stores/authStore'
 
-const emit = defineEmits(['approve', 'reject', 'delete', 'refresh', 'update-role'])
+const emit = defineEmits(['approve', 'reject', 'delete', 'refresh', 'update-role', 'update-membership-status'])
 const authStore = useAuthStore()
 
 const props = defineProps({
@@ -266,6 +278,32 @@ const updateRole = async (memberId, newRole) => {
     processingId.value = null
     emit('refresh') // Refresh to reset on error
     alert('Error updating role: ' + err.message)
+  }
+}
+
+const updateMembershipStatus = async (memberId, newStatus) => {
+  const statusLabel = newStatus === 'member' ? 'Member' : 'Non-Member'
+  if (!confirm(`Are you sure you want to change this farmer's status to "${statusLabel}"?`)) {
+    emit('refresh') // Refresh to reset the dropdown
+    return
+  }
+
+  processingId.value = memberId
+  successMessage.value = ''
+
+  try {
+    emit('update-membership-status', { memberId, membershipStatus: newStatus })
+    
+    successMessage.value = `Membership status updated to ${statusLabel} successfully!`
+    
+    setTimeout(() => {
+      successMessage.value = ''
+      processingId.value = null
+    }, 2000)
+  } catch (err) {
+    processingId.value = null
+    emit('refresh') // Refresh to reset on error
+    alert('Error updating membership status: ' + err.message)
   }
 }
 

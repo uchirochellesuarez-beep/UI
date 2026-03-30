@@ -36,6 +36,7 @@
                 type="date"
                 required
                 class="form-input date-input"
+                :max="getMaxDateOfBirth()"
               />
               <span class="date-icon">📅</span>
             </div>
@@ -69,6 +70,8 @@
               required
               class="form-input"
               placeholder="Enter your phone number"
+              maxlength="11"
+              @input="form.phone_number = form.phone_number.replace(/\D/g, '').slice(0, 11)"
             />
           </div>
         </div>
@@ -124,7 +127,7 @@
               type="text"
               required
               class="form-input"
-              placeholder="Enter reference number"
+              placeholder="Enter reference ID"
             />
           </div>
         </div>
@@ -133,13 +136,25 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">Password</label>
-            <input
-              v-model="form.password"
-              type="password"
-              required
-              class="form-input"
-              placeholder="Enter your password"
-            />
+            <div class="password-input-wrapper">
+              <input
+                v-model="form.password"
+                :type="showPassword ? 'text' : 'password'"
+                required
+                class="form-input"
+                placeholder="Enter your password"
+                @input="validatePasswordInput"
+              />
+              <button 
+                type="button"
+                @click="showPassword = !showPassword"
+                class="password-toggle"
+              >
+                <svg v-if="showPassword" viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg v-else viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+            <span v-if="passwordError" class="form-error">{{ passwordError }}</span>
           </div>
         </div>
 
@@ -147,13 +162,23 @@
         <div class="form-row">
           <div class="form-group">
             <label class="form-label">Confirm Password</label>
-            <input
-              v-model="form.confirmPassword"
-              type="password"
-              required
-              class="form-input"
-              placeholder="Confirm your password"
-            />
+            <div class="password-input-wrapper">
+              <input
+                v-model="form.confirmPassword"
+                :type="showConfirmPassword ? 'text' : 'password'"
+                required
+                class="form-input"
+                placeholder="Confirm your password"
+              />
+              <button 
+                type="button"
+                @click="showConfirmPassword = !showConfirmPassword"
+                class="password-toggle"
+              >
+                <svg v-if="showConfirmPassword" viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg v-else viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -206,25 +231,138 @@ const form = ref({
   confirmPassword: ''
 })
 
-const barangays = ref([])
+// Hardcoded barangays - only Camansihan and Managpi
+const barangays = ref([
+  {
+    id: 1,
+    name: "Camansihan",
+    description: "Primary operational barangay with active transactions"
+  },
+  {
+    id: 2,
+    name: "Managpi",
+    description: "Sample barangay for demonstration"
+  }
+])
+
 const loading = ref(false)
 const error = ref('')
 const success = ref(false)
+const passwordError = ref('')
+const showPassword = ref(false)
+const showConfirmPassword = ref(false)
 
-// Fetch barangays on mount
-onMounted(async () => {
-  try {
-    const response = await fetch('/api/barangays')
-    if (response.ok) {
-      const data = await response.json()
-      barangays.value = data.barangays || []
-    }
-  } catch (err) {
-    console.error('Failed to fetch barangays:', err)
-  }
+// Get max date for birth date (18 years ago)
+const getMaxDateOfBirth = () => {
+  const today = new Date()
+  const maxDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate())
+  return maxDate.toISOString().split('T')[0]
+}
+
+// No need to fetch barangays - they are hardcoded
+onMounted(() => {
+  // Barangays are already hardcoded in the component
 })
 
+const calculateAge = (birthDate) => {
+  const today = new Date()
+  const birth = new Date(birthDate)
+  let age = today.getFullYear() - birth.getFullYear()
+  const monthDiff = today.getMonth() - birth.getMonth()
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--
+  }
+  return age
+}
+
+const validateAge = () => {
+  if (!form.value.date_of_birth) {
+    error.value = 'Date of birth is required'
+    return false
+  }
+  const age = calculateAge(form.value.date_of_birth)
+  if (age < 18) {
+    error.value = `You must be at least 18 years old to register. You are currently ${age} years old.`
+    return false
+  }
+  return true
+}
+
+const validatePhoneNumber = () => {
+  const phoneNumber = form.value.phone_number.replace(/\D/g, '')
+  if (phoneNumber.length !== 11) {
+    error.value = `Phone number must be exactly 11 digits. You entered ${phoneNumber.length} digits.`
+    return false
+  }
+  return true
+}
+
+const validatePassword = () => {
+  const password = form.value.password
+  
+  if (password.length < 8) {
+    error.value = 'Password must be at least 8 characters long'
+    return false
+  }
+  
+  const hasLetters = /[a-zA-Z]/.test(password)
+  const hasNumbers = /[0-9]/.test(password)
+  
+  if (!hasLetters || !hasNumbers) {
+    error.value = 'Password must contain both letters and numbers'
+    return false
+  }
+  
+  return true
+}
+
+// Real-time password validation with specific messages
+const validatePasswordInput = () => {
+  const password = form.value.password
+  
+  if (!password) {
+    passwordError.value = ''
+    return
+  }
+  
+  const hasLetters = /[a-zA-Z]/.test(password)
+  const hasNumbers = /[0-9]/.test(password)
+  const length = password.length
+  
+  if (length < 8) {
+    passwordError.value = `${8 - length} more character(s) needed`
+    return
+  }
+  
+  if (!hasLetters && hasNumbers) {
+    passwordError.value = 'Add letters (A-Z or a-z)'
+    return
+  }
+  
+  if (hasLetters && !hasNumbers) {
+    passwordError.value = 'Add numbers (0-9)'
+    return
+  }
+  
+  passwordError.value = ''
+}
+
 const register = async () => {
+  // Validate age (18 years or older)
+  if (!validateAge()) {
+    return
+  }
+
+  // Validate phone number
+  if (!validatePhoneNumber()) {
+    return
+  }
+
+  // Validate password
+  if (!validatePassword()) {
+    return
+  }
+
   // Validate passwords match
   if (form.value.password !== form.value.confirmPassword) {
     error.value = 'Passwords do not match'
@@ -353,7 +491,7 @@ const register = async () => {
 }
 
 .form-input {
-  padding: 10px 12px;
+  padding: 10px 40px 10px 12px;
   border: 1px solid #d1d5db;
   border-radius: 4px;
   font-size: 14px;
@@ -366,6 +504,67 @@ const register = async () => {
   outline: none;
   border-color: #166534;
   box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.1);
+}
+
+.form-error {
+  font-size: 0.75rem;
+  color: #991b1b;
+  font-weight: 500;
+  margin-top: 0.25rem;
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input-wrapper input:focus {
+  border-color: #166534;
+  box-shadow: 0 0 0 3px rgba(22, 101, 52, 0.1);
+}
+
+.password-toggle {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  color: #6b7280;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s, transform 0.2s;
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
+}
+
+.password-toggle:hover {
+  color: #111827;
+  transform: translateY(-50%) scale(1.2);
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
+.password-toggle:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  -webkit-focus-ring-color: transparent;
+}
+
+.password-toggle:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .date-input-wrapper {

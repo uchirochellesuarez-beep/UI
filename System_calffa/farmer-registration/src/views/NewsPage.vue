@@ -85,7 +85,6 @@
 
             <div class="ig-actions">
               <span class="action-right">
-                <span class="bookmark">&#128278;</span>
                 <button
                   v-if="canEditNewsItem(item)"
                   class="icon-btn edit-btn"
@@ -158,7 +157,6 @@
 
             <div class="ig-actions">
               <span class="action-right">
-                <span class="bookmark">&#128278;</span>
                 <button
                   v-if="canEditNewsItem(item)"
                   class="icon-btn edit-btn"
@@ -246,7 +244,6 @@
 
             <div class="ig-actions">
               <span class="action-right">
-                <span class="bookmark">&#128278;</span>
                 <button
                   v-if="canEditNewsItem(item)"
                   class="icon-btn edit-btn"

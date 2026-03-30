@@ -121,11 +121,26 @@
               {{ machine.machinery_type }}
             </span>
           </div>
+          
+          <!-- Machinery Picture -->
+          <div class="machinery-picture-container">
+            <img 
+              v-if="machine.machinery_picture" 
+              :src="getImageUrl(machine.machinery_picture)" 
+              :alt="machine.machinery_name"
+              class="machinery-picture"
+            />
+            <div v-else class="machinery-picture-placeholder">
+              <div class="placeholder-icon">🖼️</div>
+              <p>No image available</p>
+            </div>
+          </div>
+          
           <p class="machinery-description">{{ machine.description || 'No description available' }}</p>
           <div class="machinery-details">
             <div class="detail-row">
               <span class="detail-label">💰 Price:</span>
-              <span class="detail-value">₱{{ formatNumber(machine.price_per_unit) }} {{ machine.unit_type }}</span>
+              <span class="detail-value">₱{{ formatNumber(getEffectivePricePerUnit(machine)) }} {{ machine.unit_type }}</span>
             </div>
             <div class="detail-row" v-if="machine.max_capacity">
               <span class="detail-label">📊 Max Capacity:</span>
@@ -267,7 +282,7 @@
               <select v-model="bookingForm.machinery_id" @change="onMachinerySelect" class="form-input" required>
                 <option value="">Choose machinery...</option>
                 <option v-for="machine in availableMachinery" :key="machine.id" :value="machine.id">
-                  {{ machine.machinery_name }} ({{ machine.machinery_type }}) - ₱{{ formatNumber(machine.price_per_unit) }} {{ machine.unit_type }}
+                  {{ machine.machinery_name }} ({{ machine.machinery_type }}) - ₱{{ formatNumber(getEffectivePricePerUnit(machine)) }} {{ machine.unit_type }}
                 </option>
               </select>
             </div>
@@ -275,7 +290,11 @@
             <div class="form-group" v-if="selectedMachineryForBooking">
               <div class="machinery-info-box">
                 <h4>{{ selectedMachineryForBooking.machinery_type }} Details</h4>
-                <p><strong>Price:</strong> ₱{{ formatNumber(selectedMachineryForBooking.price_per_unit) }} {{ selectedMachineryForBooking.unit_type }}</p>
+                <p>
+                  <strong>Price:</strong>
+                  ₱{{ formatNumber(getEffectivePricePerUnit(selectedMachineryForBooking)) }} {{ selectedMachineryForBooking.unit_type }}
+                  <span v-if="isNonMember" style="opacity: 0.8;">(non-member rate)</span>
+                </p>
                 <p v-if="selectedMachineryForBooking.max_capacity">
                   <strong>Max Capacity:</strong> {{ selectedMachineryForBooking.max_capacity }} {{ selectedMachineryForBooking.capacity_unit }} per day
                 </p>
@@ -349,8 +368,13 @@
 
             <div class="price-summary" v-if="calculatedPrice > 0">
               <div class="summary-row">
-                <span v-if="selectedMachineryForBooking?.unit_type === 'per load'">₱{{ formatNumber(selectedMachineryForBooking?.price_per_unit || 0) }} per load (up to {{ selectedMachineryForBooking?.max_capacity }} {{ selectedMachineryForBooking?.capacity_unit }})</span>
-                <span v-else>{{ bookingForm.area_size }} {{ bookingForm.area_unit }} × ₱{{ formatNumber(selectedMachineryForBooking?.price_per_unit || 0) }}</span>
+                <span v-if="selectedMachineryForBooking?.unit_type === 'per load'">
+                  ₱{{ formatNumber(getEffectivePricePerUnit(selectedMachineryForBooking) || 0) }} per load
+                  (up to {{ selectedMachineryForBooking?.max_capacity }} {{ selectedMachineryForBooking?.capacity_unit }})
+                </span>
+                <span v-else>
+                  {{ bookingForm.area_size }} {{ bookingForm.area_unit }} × ₱{{ formatNumber(getEffectivePricePerUnit(selectedMachineryForBooking) || 0) }}
+                </span>
                 <strong class="total-price">₱{{ formatNumber(calculatedPrice) }}</strong>
               </div>
             </div>
@@ -578,6 +602,22 @@ export default {
     const authStore = useAuthStore()
     const route = useRoute()
 
+    const isNonMember = computed(() => authStore.currentUser?.membership_status === 'non-member')
+
+    const getEffectivePricePerUnit = (machine) => {
+      if (!machine) return 0
+      const base = parseFloat(machine.price_per_unit || 0)
+      const memberPrice = parseFloat(machine.member_price || 0)
+      const nonMemberPrice = parseFloat(machine.non_member_price || 0)
+
+      // Prefer explicit tiered pricing if present; otherwise fall back to base pricing
+      if (isNonMember.value) {
+        return nonMemberPrice || (base ? base * 1.25 : 0)
+      }
+
+      return memberPrice || base
+    }
+
     // State
     const highlightedBookingId = ref(null)
     const showBookingModal = ref(false)
@@ -604,6 +644,24 @@ export default {
       area_unit: '',
       notes: ''
     })
+
+    // Helper function to construct proper image URLs
+    const getImageUrl = (imagePath) => {
+      if (!imagePath) return ''
+      
+      // If it's a data URL (from file input), return as-is
+      if (imagePath.startsWith('data:')) {
+        return imagePath
+      }
+      
+      // If it's a server path, construct full backend URL
+      if (imagePath.startsWith('/uploads/')) {
+        const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+        return `${apiBaseUrl}${imagePath}`
+      }
+      
+      return imagePath
+    }
 
     // Computed
     const distinctMachineryTypes = computed(() => machineryStore.distinctMachineryTypes)
@@ -750,10 +808,10 @@ export default {
         // IMPROVED: Handle 'per load' pricing (flat rate) vs per unit pricing (multiply)
         if (selectedMachineryForBooking.value.unit_type === 'per load') {
           // Flat rate for entire load (e.g., Dryer: ₱7,500 for up to 100 kabans)
-          calculatedPrice.value = selectedMachineryForBooking.value.price_per_unit
+          calculatedPrice.value = getEffectivePricePerUnit(selectedMachineryForBooking.value)
         } else {
           // Per unit pricing (e.g., Tractor: ₱500 per hectare = 60 × 500)
-          calculatedPrice.value = selectedMachineryForBooking.value.price_per_unit * bookingForm.value.area_size
+          calculatedPrice.value = getEffectivePricePerUnit(selectedMachineryForBooking.value) * bookingForm.value.area_size
         }
       } else {
         calculatedPrice.value = 0
@@ -1116,7 +1174,11 @@ export default {
       unpaidBookingsList,
       unpaidBookingsCount,
       partialBookingsCount,
-      paidBookingsCount
+      paidBookingsCount,
+      getImageUrl,
+      // Pricing helpers
+      isNonMember,
+      getEffectivePricePerUnit
     }
   }
 }
@@ -1412,6 +1474,48 @@ export default {
 
 .btn-book:hover {
   background: #2563eb;
+}
+
+/* Machinery Picture Styles */
+.machinery-picture-container {
+  width: 100%;
+  height: 220px;
+  background: #f3f4f6;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.machinery-picture {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.machinery-picture-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: #9ca3af;
+  text-align: center;
+}
+
+.machinery-picture-placeholder .placeholder-icon {
+  font-size: 48px;
+  margin-bottom: 8px;
+}
+
+.machinery-picture-placeholder p {
+  margin: 0;
+  font-size: 14px;
+  color: #6b7280;
 }
 
 .filters {
@@ -1807,8 +1911,9 @@ export default {
 
 .alert {
   position: fixed;
-  top: 20px;
-  right: 20px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   padding: 16px 20px;
   border-radius: 8px;
   display: flex;

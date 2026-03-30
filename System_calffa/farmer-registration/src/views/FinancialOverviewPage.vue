@@ -480,7 +480,7 @@ const loadApprovedLoans = async () => {
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    const response = await fetch('http://localhost:3000/api/loans?status=approved', { headers });
+    const response = await fetch(`http://localhost:3000/api/loans?status=approved&deviceDate=${new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0')}`, { headers });
     if (response.ok) {
       const data = await response.json();
       approvedLoans.value = data.loans || [];
@@ -499,7 +499,7 @@ const loadActiveLoans = async () => {
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    const response = await fetch('http://localhost:3000/api/loans?status=active', { headers });
+    const response = await fetch(`http://localhost:3000/api/loans?status=active&deviceDate=${new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0')}`, { headers });
     if (response.ok) {
       const data = await response.json();
       activeLoans.value = data.loans || [];
@@ -518,7 +518,7 @@ const loadPaidLoans = async () => {
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    const response = await fetch('http://localhost:3000/api/loans?status=paid', { headers });
+    const response = await fetch(`http://localhost:3000/api/loans?status=paid&deviceDate=${new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0')}`, { headers });
     if (response.ok) {
       const data = await response.json();
       paidLoans.value = data.loans || [];

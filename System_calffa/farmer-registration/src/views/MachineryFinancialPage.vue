@@ -437,6 +437,12 @@
               </div>
             </div>
           </div>
+
+          <div v-if="canManage" class="distribution-actions">
+            <button @click="generateProfitDistributionRecord" class="btn-primary">
+              Generate Profit Distribution Record
+            </button>
+          </div>
         </div>
 
         <div v-else-if="profitSummary.net_profit === 0" class="empty-state">
@@ -531,6 +537,26 @@
             <!-- Print/Export Actions -->
             <div class="report-option-card actions-card">
               <h4>🖨️ Export Options</h4>
+              
+              <!-- Orientation Toggle -->
+              <div class="orientation-setting">
+                <span class="orientation-label">📐 Page Orientation</span>
+                <div class="orientation-toggle">
+                  <button 
+                    @click="printOrientation = 'portrait'" 
+                    class="orient-btn" 
+                    :class="{ active: printOrientation === 'portrait' }">
+                    📄 Portrait
+                  </button>
+                  <button 
+                    @click="printOrientation = 'landscape'" 
+                    class="orient-btn" 
+                    :class="{ active: printOrientation === 'landscape' }">
+                    🖼️ Landscape
+                  </button>
+                </div>
+              </div>
+
               <div class="action-buttons">
                 <button @click="printReport" class="btn-action print" :disabled="!reportData">
                   <span class="btn-icon">🖨️</span>
@@ -982,8 +1008,10 @@
               <div><strong>Farmer:</strong> {{ editingCollection.farmer_name }}</div>
               <div><strong>Machinery:</strong> {{ editingCollection.machinery_name }}</div>
               <div><strong>Total Amount:</strong> ₱{{ formatNumber(editingCollection.total_price) }}</div>
+              <div v-if="editingCollection.pending_interest > 0"><strong>Includes Interest:</strong> ₱{{ formatNumber(editingCollection.pending_interest) }}</div>
               <div><strong>Already Collected:</strong> ₱{{ formatNumber(editingCollection.amount_collected || 0) }}</div>
               <div><strong>Current Balance:</strong> ₱{{ formatNumber(editingCollection.total_price - (editingCollection.amount_collected || 0)) }}</div>
+              <div><strong>Due Date:</strong> {{ formatDate(getDueDate(editingCollection.booking_date)) }} <span v-if="isOverdue" style="color: #ef4444; font-weight: bold;">⚠️ OVERDUE</span></div>
             </div>
           </div>
 
@@ -1032,22 +1060,34 @@
 
           <!-- Interest Option (for Partial Payments) -->
           <div v-if="collectionForm.paymentType === 'partial'" class="form-group payment-interest-box">
-            <label class="checkbox-label">
-              <input v-model="collectionForm.addInterest" type="checkbox" />
-              <span><strong>Add Interest</strong></span>
-            </label>
-            <small>{{ interestSeason.label }} - Based on {{ monthsElapsed }} months elapsed since booking</small>
-            
-            <div v-if="collectionForm.addInterest" class="interest-details">
-              <div class="detail-row">
-                <span>Interest Calculation ({{ (interestSeason.rate * 100) }}%):</span>
-                <span>₱{{ formatNumber(interestAmount) }}</span>
-              </div>
-              <div class="detail-row highlight">
-                <span><strong>Total Collection (with interest):</strong></span>
-                <span><strong>₱{{ formatNumber(collectionForm.paymentAmount + interestAmount) }}</strong></span>
-              </div>
+            <!-- Interest already applied on first payment - show info only -->
+            <div v-if="interestAlreadyApplied" class="interest-already-applied">
+              <span style="color: #059669; font-weight: 600;">✓ Interest already applied: ₱{{ formatNumber(editingCollection.pending_interest) }}</span>
+              <small>Interest was applied on the first payment and remains fixed until balance is fully paid.</small>
             </div>
+            <!-- First payment was made without interest - decision is locked -->
+            <div v-else-if="!isFirstPayment" class="interest-already-applied">
+              <small style="color: #6b7280;">Interest was not applied on the first payment. The decision is locked for this booking.</small>
+            </div>
+            <!-- First payment: treasurer can decide -->
+            <template v-else-if="canApplyInterest">
+              <label class="checkbox-label">
+                <input v-model="collectionForm.addInterest" type="checkbox" />
+                <span><strong>Add Interest (one-time, first payment only)</strong></span>
+              </label>
+              <small v-if="isOverdue">{{ interestSeason.label }} - {{ monthsElapsed }} month(s) overdue from due date</small>
+              <small v-else>Due date has not passed yet. You may still choose to apply interest.</small>
+              
+              <div v-if="collectionForm.addInterest" class="interest-details">
+                <div class="detail-row">
+                  <span>Interest Calculation ({{ (interestSeason.rate * 100) }}% of remaining balance ₱{{ formatNumber(remainingBalance) }}):</span>
+                  <span>₱{{ formatNumber(interestAmount) }}</span>
+                </div>
+                <div class="detail-row highlight">
+                  <span><strong>Interest will be added to remaining balance (one-time only)</strong></span>
+                </div>
+              </div>
+            </template>
           </div>
 
           <!-- Receipt Number -->
@@ -1073,13 +1113,13 @@
                 <td>Payment Amount:</td>
                 <td class="amount">₱{{ formatNumber(collectionForm.paymentAmount || 0) }}</td>
               </tr>
-              <tr v-if="collectionForm.addInterest && collectionForm.paymentType === 'partial'">
-                <td>Interest ({{ interestSeason.label }}):</td>
-                <td class="amount">₱{{ formatNumber(interestAmount) }}</td>
-              </tr>
               <tr class="total-row">
                 <td><strong>Total Collection:</strong></td>
                 <td class="amount"><strong>₱{{ formatNumber(totalCollectionAmount) }}</strong></td>
+              </tr>
+              <tr v-if="collectionForm.addInterest && canApplyInterest">
+                <td>Interest ({{ interestSeason.label }}):</td>
+                <td class="amount">+ ₱{{ formatNumber(interestAmount) }}</td>
               </tr>
               <tr v-if="collectionForm.paymentType === 'partial'" class="balance-row">
                 <td><strong>Remaining Balance After:</strong></td>
@@ -1105,7 +1145,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, watch, nextTick } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 import { useRouter, useRoute } from 'vue-router';
 import { useAuthStore } from '../stores/authStore';
 
@@ -1156,14 +1196,16 @@ const remainingBalance = computed(() => {
 });
 
 const totalCollectionAmount = computed(() => {
-  const base = collectionForm.value.paymentAmount || 0;
-  const interest = (collectionForm.value.addInterest && collectionForm.value.paymentType === 'partial') ? interestAmount.value : 0;
-  return base + interest;
+  // Total collection is just the payment amount (interest is added to remaining balance)
+  return collectionForm.value.paymentAmount || 0;
 });
 
 const remainingBalanceAfter = computed(() => {
   if (collectionForm.value.paymentType === 'full') return 0;
-  return remainingBalance.value - collectionForm.value.paymentAmount;
+  // Remaining balance = (Current Balance - Payment Amount) + Interest (only if being applied now)
+  const base = remainingBalance.value - (collectionForm.value.paymentAmount || 0);
+  const interest = (collectionForm.value.addInterest && canApplyInterest.value) ? interestAmount.value : 0;
+  return base + interest;
 });
 
 const showPartialWarning = computed(() => {
@@ -1171,28 +1213,75 @@ const showPartialWarning = computed(() => {
   return collectionForm.value.paymentAmount >= remainingBalance.value * 0.99; // 99% or more of balance
 });
 
-// Calculate months elapsed since booking for progressive interest
+const getDueDate = (bookingDate) => {
+  if (!bookingDate) return null;
+  const d = new Date(bookingDate);
+  d.setDate(d.getDate() + 30);
+  return d;
+};
+
+// Calculate months elapsed since due date (30 days after booking) for progressive interest
 const monthsElapsed = computed(() => {
   if (!editingCollection.value || !editingCollection.value.booking_date) return 0;
   const bookingDate = new Date(editingCollection.value.booking_date);
+  const dueDate = new Date(bookingDate);
+  dueDate.setDate(dueDate.getDate() + 30); // Due date is 30 days after booking
   const today = new Date();
-  const diffMs = today - bookingDate;
-  const diffMonths = Math.floor(diffMs / (1000 * 60 * 60 * 24 * 30.44)); // Average days per month
+  const diffMs = today - dueDate;
+  if (diffMs <= 0) return 0; // Not yet overdue
+  const diffMonths = Math.floor(diffMs / (1000 * 60 * 60 * 24 * 30.44));
   return diffMonths;
 });
 
-// Determine which interest season applies
+// Check if booking is overdue (past 30 days from booking date)
+const isOverdue = computed(() => {
+  if (!editingCollection.value || !editingCollection.value.booking_date) return false;
+  const bookingDate = new Date(editingCollection.value.booking_date);
+  const dueDate = new Date(bookingDate);
+  dueDate.setDate(dueDate.getDate() + 30);
+  return new Date() > dueDate;
+});
+
+// Check if the selected collection date is after the due date
+const isPaymentAfterDueDate = computed(() => {
+  if (!editingCollection.value || !editingCollection.value.booking_date || !collectionForm.value.collectionDate) return false;
+  const bookingDate = new Date(editingCollection.value.booking_date);
+  const dueDate = new Date(bookingDate);
+  dueDate.setDate(dueDate.getDate() + 30);
+  const paymentDate = new Date(collectionForm.value.collectionDate);
+  return paymentDate > dueDate;
+});
+
+// Check if interest was already applied to this booking
+const interestAlreadyApplied = computed(() => {
+  return (parseFloat(editingCollection.value?.pending_interest) || 0) > 0;
+});
+
+// Check if this is the first payment (no prior payments recorded)
+const isFirstPayment = computed(() => {
+  const status = editingCollection.value?.payment_status;
+  return status === 'Unpaid' || status === 'unpaid';
+});
+
+// Interest can only be added if: partial payment, first payment, and not already applied
+const canApplyInterest = computed(() => {
+  return collectionForm.value.paymentType === 'partial'
+    && isFirstPayment.value
+    && !interestAlreadyApplied.value;
+});
+
+// Determine which interest season applies (based on months overdue from due date)
 const interestSeason = computed(() => {
   const months = monthsElapsed.value;
-  if (months <= 6) return { season: 1, rate: 0.02, label: `Season 1 (0-6mo): 2%` };
-  return { season: 2, rate: 0.04, label: `Season 2 (6+mo): 4%` };
+  if (months <= 6) return { season: 1, rate: 0.02, label: `Season 1 (0-6mo overdue): 2%` };
+  return { season: 2, rate: 0.04, label: `Season 2 (6+mo overdue): 4%` };
 });
 
 const interestAmount = computed(() => {
-  if (!collectionForm.value.addInterest || collectionForm.value.paymentType !== 'partial') return 0;
-  // Progressive interest: 2% for season 1 (0-6 months), 4% for season 2 (6+ months)
+  if (!collectionForm.value.addInterest || !canApplyInterest.value) return 0;
+  // Interest is calculated on the whole remaining balance at the time of first application
   const rate = interestSeason.value.rate;
-  return collectionForm.value.paymentAmount * rate;
+  return parseFloat((remainingBalance.value * rate).toFixed(2));
 });
 
 // Profit Distribution Calculation (30% Org, 20% Training, 50% Members)
@@ -1280,6 +1369,8 @@ const reportFilters = ref({
   startDate: '',
   endDate: ''
 });
+
+const printOrientation = ref('landscape');
 
 const showExpenseForm = ref(false);
 const showIncomeForm = ref(false);
@@ -1768,6 +1859,12 @@ const validatePaymentAmount = () => {
       collectionForm.value.paymentAmount = remainingBalance.value;
       showAlert('Payment amount cannot exceed remaining balance', 'error');
     }
+    // If partial amount equals full balance, auto-switch to Full Payment
+    if (collectionForm.value.paymentAmount > 0 && Math.abs(collectionForm.value.paymentAmount - remainingBalance.value) < 0.01) {
+      collectionForm.value.paymentType = 'full';
+      collectionForm.value.addInterest = false;
+      showAlert('Amount equals full balance — switched to Full Payment automatically.', 'success');
+    }
   }
 };
 
@@ -1793,6 +1890,19 @@ const saveCollection = async () => {
       showAlert('Payment amount cannot exceed remaining balance (₱' + formatNumber(remainingBalance.value) + ')', 'error');
       return;
     }
+
+    // Block partial payment if amount equals full balance
+    if (collectionForm.value.paymentType === 'partial' && Math.abs(collectionForm.value.paymentAmount - remainingBalance.value) < 0.01) {
+      collectionForm.value.paymentType = 'full';
+      collectionForm.value.addInterest = false;
+      showAlert('Amount equals full balance — switched to Full Payment.', 'success');
+      return;
+    }
+
+    // Force-clear interest if conditions aren't met (safety check)
+    if (collectionForm.value.addInterest && !canApplyInterest.value) {
+      collectionForm.value.addInterest = false;
+    }
     
     // Update interest season based on months elapsed
     collectionForm.value.interestSeason = interestSeason.value.season;
@@ -1809,9 +1919,9 @@ const saveCollection = async () => {
       user_id: authStore.currentUser.id,
       // New fields for tracking
       payment_type: collectionForm.value.paymentType, // 'full' or 'partial'
-      include_interest: collectionForm.value.addInterest,
-      interest_amount: interestAmount.value,
-      interest_season: collectionForm.value.interestSeason, // Track which season applies
+      include_interest: collectionForm.value.addInterest && canApplyInterest.value,
+      interest_amount: (collectionForm.value.addInterest && canApplyInterest.value) ? interestAmount.value : 0,
+      interest_season: (collectionForm.value.addInterest && canApplyInterest.value) ? collectionForm.value.interestSeason : 0,
       total_collection: totalCollectionAmount.value
     };
     
@@ -1875,6 +1985,37 @@ const clearFilters = () => {
 
 const distributeProfit = () => {
   showAlert('Profit distribution feature coming soon', 'success');
+};
+
+const generateProfitDistributionRecord = async () => {
+  try {
+    if (!canManage.value) {
+      showAlert('Only treasurers can generate distribution records.', 'error');
+      return;
+    }
+
+    const response = await fetch(`${API_BASE_URL}/machinery-financial/profit-distribution/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        user_id: authStore.currentUser.id,
+        start_date: filters.value.start_date || null,
+        end_date: filters.value.end_date || null,
+        distribution_period: `${filters.value.start_date || 'beginning'} to ${filters.value.end_date || 'present'}`
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.success) {
+      showAlert('Profit distribution generated and secured in blockchain ledger.', 'success');
+    } else {
+      showAlert(data.message || 'Failed to generate profit distribution.', 'error');
+    }
+  } catch (error) {
+    console.error('Error generating profit distribution record:', error);
+    showAlert('Failed to generate profit distribution.', 'error');
+  }
 };
 
 const generateReport = async (type) => {
@@ -1978,7 +2119,7 @@ const generateReportCustom = async () => {
   }
 };
 
-// Print report function
+// Print report function — opens popup with report content for printing
 const printReport = () => {
   if (!reportData.value) {
     showAlert('No report data to print', 'error');
@@ -1991,79 +2132,121 @@ const printReport = () => {
     return;
   }
   
-  const printWindow = window.open('', '_blank');
-  printWindow.document.write(`
-    <!DOCTYPE html>
-    <html>
-    <head>
-      <title>CALFFA Machinery Financial Report</title>
-      <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Segoe UI', Arial, sans-serif; padding: 20px; color: #333; }
-        .report-header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #16a34a; padding-bottom: 20px; }
-        .report-logo { display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 10px; }
-        .logo-icon { font-size: 40px; }
-        .logo-text h3 { font-size: 24px; color: #166534; }
-        .logo-text p { font-size: 14px; color: #666; }
-        .report-meta h3 { font-size: 18px; color: #166534; margin-bottom: 5px; }
-        .report-period, .report-generated { font-size: 13px; color: #555; }
-        .report-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px; }
-        .summary-card { padding: 15px; border-radius: 8px; border: 1px solid #ddd; background: #f9f9f9; }
-        .summary-card .summary-label { display: block; font-size: 12px; color: #666; }
-        .summary-card .summary-value { display: block; font-size: 20px; font-weight: bold; margin: 5px 0; }
-        .summary-card .summary-count { display: block; font-size: 11px; color: #888; }
-        .expense-card { border-left: 4px solid #ef4444; }
-        .income-card { border-left: 4px solid #22c55e; }
-        .collection-card { border-left: 4px solid #3b82f6; }
-        .profit-card { border-left: 4px solid #16a34a; }
-        .loss-card { border-left: 4px solid #dc2626; }
-        .distribution-summary { background: #f0fdf4; padding: 15px; border-radius: 8px; margin-bottom: 25px; }
-        .distribution-summary h4 { margin-bottom: 15px; color: #166534; }
-        .distribution-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
-        .dist-item { padding: 10px; background: white; border-radius: 6px; }
-        .dist-label { display: block; font-size: 12px; color: #666; }
-        .dist-value { display: block; font-size: 16px; font-weight: bold; color: #166534; }
-        .report-section-card { margin-bottom: 25px; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; }
-        .section-title { background: #f3f4f6; padding: 12px 15px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #e5e7eb; }
-        .section-title h4 { margin: 0; font-size: 14px; }
-        .section-count { margin-left: auto; font-size: 12px; color: #666; }
-        .data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-        .data-table th { background: #f9fafb; padding: 10px 12px; text-align: left; font-weight: 600; border-bottom: 1px solid #e5e7eb; }
-        .data-table td { padding: 8px 12px; border-bottom: 1px solid #f3f4f6; }
-        .data-table tbody tr:nth-child(even) { background: #fafafa; }
-        .text-right { text-align: right; }
-        .text-red { color: #dc2626; }
-        .text-green { color: #16a34a; }
-        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 500; }
-        .badge-expense { background: #fee2e2; color: #dc2626; }
-        .badge-income { background: #dcfce7; color: #16a34a; }
-        .badge-collection { background: #dbeafe; color: #2563eb; }
-        .badge-full { background: #dcfce7; color: #16a34a; }
-        .badge-partial { background: #fef3c7; color: #d97706; }
-        .badge-completed { background: #dcfce7; color: #16a34a; }
-        .badge-pending { background: #fef3c7; color: #d97706; }
-        .badge-paid { background: #dcfce7; color: #16a34a; }
-        .badge-unpaid { background: #fee2e2; color: #dc2626; }
-        .total-row td { background: #f3f4f6; font-weight: 600; }
-        .report-footer { text-align: center; margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; font-size: 11px; color: #666; }
-        @media print { 
-          body { padding: 10px; }
-          .report-summary-grid { grid-template-columns: repeat(4, 1fr); }
-          .distribution-grid { grid-template-columns: repeat(4, 1fr); }
-        }
-      </style>
-    </head>
-    <body>
-      ${printContents.innerHTML}
-    </body>
-    </html>
-  `);
+  const printWindow = window.open('', '_blank', 'width=1100,height=800');
+  if (!printWindow) {
+    showAlert('Please allow popups to print the report', 'error');
+    return;
+  }
+
+  printWindow.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <title>CALFFA Machinery Financial Report</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #333; padding: 20px; background: #fff; }
+    
+    /* Report header */
+    .report-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #2d6a4f; padding-bottom: 15px; margin-bottom: 20px; }
+    .report-logo { display: flex; align-items: center; gap: 10px; }
+    .logo-icon { font-size: 32px; }
+    .logo-text h3 { font-size: 18px; color: #2d6a4f; }
+    .logo-text p { font-size: 12px; color: #666; }
+    .report-meta { text-align: right; }
+    .report-meta h3 { font-size: 16px; color: #2d6a4f; }
+    .report-period, .report-generated { font-size: 11px; color: #666; margin-top: 3px; }
+    
+    /* Summary cards */
+    .report-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+    .summary-card { border: 1px solid #ddd; border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 10px; }
+    .card-icon-wrapper { font-size: 24px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 8px; }
+    .card-icon-wrapper.expense { background: #fce4ec; }
+    .card-icon-wrapper.income { background: #e8f5e9; }
+    .card-icon-wrapper.collection { background: #fff3e0; }
+    .card-icon-wrapper.profit { background: #e8f5e9; }
+    .card-icon-wrapper.loss { background: #fce4ec; }
+    .summary-label { font-size: 11px; color: #888; display: block; }
+    .summary-value { font-size: 16px; font-weight: 700; display: block; color: #222; }
+    .summary-count { font-size: 10px; color: #aaa; display: block; }
+    .expense-card { border-left: 3px solid #e53935; }
+    .income-card { border-left: 3px solid #43a047; }
+    .collection-card { border-left: 3px solid #fb8c00; }
+    .profit-card { border-left: 3px solid #2e7d32; }
+    .loss-card { border-left: 3px solid #c62828; }
+    
+    /* Distribution */
+    .distribution-summary { margin-bottom: 20px; }
+    .distribution-summary h4 { font-size: 14px; margin-bottom: 10px; color: #2d6a4f; }
+    .distribution-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .dist-item { border: 1px solid #ddd; border-radius: 8px; padding: 10px; display: flex; align-items: center; gap: 8px; }
+    .dist-icon { font-size: 20px; }
+    .dist-label { font-size: 11px; color: #888; display: block; }
+    .dist-value { font-size: 14px; font-weight: 700; display: block; }
+    .dist-item.highlight { background: #f0fdf4; border-color: #86efac; }
+    
+    /* Section titles */
+    .section-title { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 2px solid #e0e0e0; }
+    .section-title h4 { font-size: 14px; color: #333; }
+    .section-icon { font-size: 16px; }
+    .section-count { font-size: 11px; color: #999; margin-left: auto; }
+    
+    /* Tables */
+    .report-section-card, .report-transactions { margin-bottom: 20px; }
+    .table-container { overflow-x: visible; }
+    table.data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    table.data-table th { background: #f5f5f5; font-weight: 600; padding: 8px 10px; text-align: left; border: 1px solid #ddd; color: #444; }
+    table.data-table td { padding: 6px 10px; border: 1px solid #eee; color: #333; }
+    table.data-table tbody tr:nth-child(even) { background: #fafafa; }
+    .text-right { text-align: right; }
+    .text-red { color: #e53935; }
+    .text-green { color: #2e7d32; }
+    .total-row td { background: #f5f5f5; font-weight: 600; border-top: 2px solid #ccc; }
+    .description-cell { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .empty-cell { text-align: center; color: #999; padding: 20px; }
+    
+    /* Badges */
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600; }
+    .badge-expense, .badge-Expense { background: #fce4ec; color: #c62828; }
+    .badge-income, .badge-Income { background: #e8f5e9; color: #2e7d32; }
+    .badge-collection, .badge-Collection { background: #fff3e0; color: #e65100; }
+    .badge-full { background: #e8f5e9; color: #2e7d32; }
+    .badge-partial { background: #fff3e0; color: #e65100; }
+    .badge-completed { background: #e8f5e9; color: #2e7d32; }
+    .badge-pending { background: #fff3e0; color: #e65100; }
+    .badge-unpaid { background: #fce4ec; color: #c62828; }
+    .badge-paid { background: #e8f5e9; color: #2e7d32; }
+    
+    /* Footer */
+    .report-footer { margin-top: 30px; padding-top: 15px; border-top: 2px solid #e0e0e0; text-align: center; color: #999; font-size: 11px; }
+    .footer-date { margin-top: 3px; }
+    
+    @media print {
+      body { padding: 0; }
+      @page { size: A4 ${printOrientation.value}; margin: 8mm; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style>
+</head>
+<body>
+  ${printContents.innerHTML}
+</body>
+</html>`);
+
   printWindow.document.close();
-  printWindow.focus();
-  setTimeout(() => {
+  
+  // Wait for content to render, then print
+  printWindow.onload = () => {
+    printWindow.focus();
     printWindow.print();
-    printWindow.close();
-  }, 250);
+  };
+  
+  // Fallback if onload doesn't fire (some browsers)
+  setTimeout(() => {
+    if (!printWindow.closed) {
+      printWindow.focus();
+      printWindow.print();
+    }
+  }, 1000);
 };
 
 const resetExpenseForm = () => {
@@ -2112,7 +2295,20 @@ watch(selectedBarangayId, () => {
 });
 
 // Load data on mount
+// Ctrl+P handler: intercept and trigger report print when on reports tab with data
+const handleKeyDown = (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 'p') {
+    if (activeTab.value === 'reports' && reportData.value) {
+      e.preventDefault();
+      printReport();
+    }
+  }
+};
+
 onMounted(async () => {
+  // Listen for Ctrl+P
+  window.addEventListener('keydown', handleKeyDown);
+
   if (hasAccess.value) {
     loadExpenses();
     loadIncome();
@@ -2142,6 +2338,10 @@ onMounted(async () => {
       setTimeout(() => { highlightedBookingId.value = null; }, 6000);
     }, 500);
   }
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', handleKeyDown);
 });
 </script>
 
@@ -2219,6 +2419,12 @@ onMounted(async () => {
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 20px;
   margin-bottom: 30px;
+}
+
+.distribution-actions {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
 }
 
 .summary-card {
@@ -3477,6 +3683,49 @@ onMounted(async () => {
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.orientation-setting {
+  margin-bottom: 12px;
+}
+
+.orientation-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+  margin-bottom: 6px;
+}
+
+.orientation-toggle {
+  display: flex;
+  gap: 6px;
+}
+
+.orient-btn {
+  flex: 1;
+  padding: 8px 10px;
+  border: 2px solid #e0e0e0;
+  border-radius: 8px;
+  background: #fafafa;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: all 0.2s;
+  text-align: center;
+  color: #666;
+}
+
+.orient-btn:hover {
+  border-color: #16a34a;
+  background: #f0fdf4;
+}
+
+.orient-btn.active {
+  border-color: #16a34a;
+  background: #dcfce7;
+  color: #15803d;
+  font-weight: 600;
 }
 
 .btn-action {

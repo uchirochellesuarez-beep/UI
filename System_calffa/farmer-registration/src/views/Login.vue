@@ -49,35 +49,37 @@
 
         <!-- Form Header -->
         <div class="form-header">
-          <div class="form-icon">{{ isSignUp ? '🧺' : '🌱' }}</div>
           <h1 class="form-title">
             {{ isSignUp 
               ? (language === 'tl' ? 'Gumawa ng Account' : 'Create Account')
               : (language === 'tl' ? 'Mag-login' : 'Sign In')
             }}
           </h1>
+          <div class="form-divider"></div>
           <p class="form-subtitle">
             {{ isSignUp
               ? (language === 'tl' ? 'Sumali sa aming komunidad ng mga magsasaka' : 'Join our community of farmers')
-              : (language === 'tl' ? 'I-access ang iyong dashboard' : 'Access your dashboard')
+              : (language === 'tl' ? 'Magsimula ng iyong paglalakbay' : 'Begin your journey')
             }}
           </p>
         </div>
 
         <!-- Error/Success Messages -->
-        <div v-if="message" class="message success-message">
-          {{ message }}
+        <div v-if="successMessage" class="message success-message">
+          ✓ {{ successMessage }}
         </div>
         <div v-if="errorMessage" class="message error-message">
           {{ errorMessage }}
         </div>
+
+        <!-- Google Sign-In Button (for both login and signup) -->
+        <GoogleSignInButton v-if="!isSignUp || isSignUp" />
 
         <!-- Login Form -->
         <form v-if="!isSignUp" @submit.prevent="submitLogin" class="auth-form">
           <!-- Reference Number / Email Field -->
           <div class="form-group">
             <label class="form-label">
-              <span class="label-icon">🆔</span>
               {{ language === 'tl' ? 'Reference Number' : 'Reference Number' }}
             </label>
             <input 
@@ -92,7 +94,6 @@
           <!-- Password Field -->
           <div class="form-group">
             <label class="form-label">
-              <span class="label-icon">🔑</span>
               {{ language === 'tl' ? 'Password' : 'Password' }}
             </label>
             <div class="password-input-wrapper">
@@ -108,7 +109,8 @@
                 @click="showPassword = !showPassword"
                 class="password-toggle"
               >
-                {{ showPassword ? '👁️' : '👁️‍🗨️' }}
+                <svg v-if="showPassword" viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg v-else viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
               </button>
             </div>
           </div>
@@ -127,7 +129,6 @@
             class="submit-btn primary-btn"
           >
             <span v-if="authStore.loading" class="loading-spinner"></span>
-            <span v-else>🌾</span>
             <span>{{ authStore.loading 
               ? (language === 'tl' ? 'Naglo-load...' : 'Loading...')
               : (language === 'tl' ? 'Mag-login' : 'Sign In')
@@ -150,7 +151,6 @@
           <!-- Full Name -->
           <div class="form-group">
             <label class="form-label">
-              <span class="label-icon">👤</span>
               {{ language === 'tl' ? 'Buong Pangalan' : 'Full Name' }}
             </label>
             <input 
@@ -165,7 +165,6 @@
           <!-- Reference Number -->
           <div class="form-group">
             <label class="form-label">
-              <span class="label-icon">🆔</span>
               {{ language === 'tl' ? 'Reference Number' : 'Reference Number' }}
             </label>
             <input 
@@ -180,7 +179,6 @@
           <!-- Date of Birth -->
           <div class="form-group">
             <label class="form-label">
-              <span class="label-icon"></span>
               {{ language === 'tl' ? 'Petsa ng Kapanganakan' : 'Date of Birth' }}
             </label>
             <input 
@@ -188,13 +186,13 @@
               type="date" 
               required
               class="form-input"
+              :max="getMaxDateOfBirth()"
             />
           </div>
 
           <!-- Barangay -->
           <div class="form-group">
             <label class="form-label">
-              <span class="label-icon">📍</span>
               {{ language === 'tl' ? 'Barangay' : 'Barangay' }}
             </label>
             <select 
@@ -213,7 +211,6 @@
           <!-- Phone Number -->
           <div class="form-group">
             <label class="form-label">
-              <span class="label-icon">📞</span>
               {{ language === 'tl' ? 'Numero ng Telepono' : 'Phone Number' }}
             </label>
             <input 
@@ -222,13 +219,14 @@
               required
               class="form-input"
               :placeholder="language === 'tl' ? 'Ilagay ang iyong numero ng telepono' : 'Enter your phone number'"
+              maxlength="11"
+              @input="signUpForm.phone_number = signUpForm.phone_number.replace(/\D/g, '').slice(0, 11)"
             />
           </div>
 
           <!-- Educational Status -->
           <div class="form-group">
             <label class="form-label">
-              <span class="label-icon">🎓</span>
               {{ language === 'tl' ? 'Antas ng Edukasyon' : 'Educational Status' }}
             </label>
             <select 
@@ -252,7 +250,6 @@
           <!-- Password -->
           <div class="form-group">
             <label class="form-label">
-              <span class="label-icon">🔑</span>
               {{ language === 'tl' ? 'Password' : 'Password' }}
             </label>
             <div class="password-input-wrapper">
@@ -262,30 +259,42 @@
                 required
                 class="form-input"
                 :placeholder="language === 'tl' ? 'Gumawa ng password' : 'Create a password'"
+                @input="validatePasswordInput"
               />
               <button 
                 type="button"
                 @click="showPassword = !showPassword"
                 class="password-toggle"
               >
-                {{ showPassword ? '👁️' : '👁️‍🗨️' }}
+                <svg v-if="showPassword" viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg v-else viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
               </button>
             </div>
+            <span v-if="passwordError" class="form-error">{{ passwordError }}</span>
           </div>
 
           <!-- Confirm Password -->
           <div class="form-group">
             <label class="form-label">
-              <span class="label-icon">🔒</span>
               {{ language === 'tl' ? 'Kumpirmahin ang Password' : 'Confirm Password' }}
             </label>
-            <input 
-              v-model="signUpForm.confirmPassword" 
-              type="password"
-              required
-              class="form-input"
-              :placeholder="language === 'tl' ? 'Kumpirmahin ang password' : 'Confirm your password'"
-            />
+            <div class="password-input-wrapper">
+              <input 
+                v-model="signUpForm.confirmPassword" 
+                :type="showConfirmPassword ? 'text' : 'password'"
+                required
+                class="form-input"
+                :placeholder="language === 'tl' ? 'Kumpirmahin ang password' : 'Confirm your password'"
+              />
+              <button 
+                type="button"
+                @click="showConfirmPassword = !showConfirmPassword"
+                class="password-toggle"
+              >
+                <svg v-if="showConfirmPassword" viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                <svg v-else viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
           </div>
 
           <!-- Submit Button -->
@@ -295,7 +304,6 @@
             class="submit-btn primary-btn"
           >
             <span v-if="loading" class="loading-spinner"></span>
-            <span v-else>🧺</span>
             <span>{{ loading 
               ? (language === 'tl' ? 'Nagre-rehistro...' : 'Registering...')
               : (language === 'tl' ? 'Gumawa ng Account' : 'Create Account')
@@ -316,7 +324,6 @@
         <!-- Daily Tip / Weather Forecast Card -->
         <div class="info-card">
           <div class="info-card-header">
-            <span class="info-icon">💡</span>
             <h3 class="info-title">{{ language === 'tl' ? 'Tip ng Araw' : 'Daily Tip' }}</h3>
           </div>
           <p class="info-content">{{ dailyTip }}</p>
@@ -330,6 +337,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
+import GoogleSignInButton from '../components/GoogleSignInButton.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -341,9 +349,11 @@ const language = ref('en')
 // Form state
 const isSignUp = ref(false)
 const showPassword = ref(false)
+const showConfirmPassword = ref(false)
 const loading = ref(false)
-const message = computed(() => route.query.message)
+const successMessage = ref('')
 const errorMessage = ref('')
+const passwordError = ref('')
 
 // Holiday banner (show during December)
 const showHolidayBanner = computed(() => {
@@ -401,6 +411,13 @@ const signUpForm = ref({
 // Barangays data
 const barangays = ref([])
 
+// Get max date for birth date (18 years ago)
+const getMaxDateOfBirth = () => {
+  const today = new Date()
+  const maxDate = new Date(today.getFullYear() - 18, today.getMonth(), today.getDate())
+  return maxDate.toISOString().split('T')[0]
+}
+
 // Set daily tip on mount
 onMounted(() => {
   const tips = dailyTips[language.value]
@@ -413,11 +430,19 @@ onMounted(() => {
 // Fetch barangays from API
 const fetchBarangays = async () => {
   try {
-    const response = await fetch('/api/barangays')
-    if (response.ok) {
-      const data = await response.json()
-      barangays.value = data.barangays || []
-    }
+    // Hardcoded barangays - Camansihan and Managpi
+    barangays.value = [
+      {
+        id: 1,
+        name: "Camansihan",
+        description: "Primary operational barangay with active transactions"
+      },
+      {
+        id: 2,
+        name: "Managpi",
+        description: "Sample barangay for demonstration"
+      }
+    ]
   } catch (err) {
     console.error('Failed to fetch barangays:', err)
   }
@@ -458,7 +483,13 @@ const submitLogin = async () => {
   
   if (result.success) {
     const userRole = authStore.currentUser?.role
-    if (userRole === 'admin') {
+    const userBarangayId = authStore.currentUser?.barangay_id
+    
+    // Check if user is from Managpi (barangay_id = 2)
+    if (userBarangayId === 2) {
+      // Redirect Managpi users to a notification page
+      router.push('/barangay-notice')
+    } else if (userRole === 'admin') {
       router.push('/admin')
     } else {
       router.push('/welcome')
@@ -470,10 +501,120 @@ const submitLogin = async () => {
   }
 }
 
+// Calculate age from date of birth
+const calculateAge = (birthDate) => {
+  const today = new Date()
+  const birth = new Date(birthDate)
+  let age = today.getFullYear() - birth.getFullYear()
+  const monthDiff = today.getMonth() - birth.getMonth()
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--
+  }
+  return age
+}
+
+// Validate phone number (11 digits)
+const validatePhoneNumber = (phoneNumber) => {
+  const digitsOnly = phoneNumber.replace(/\D/g, '')
+  return digitsOnly.length === 11
+}
+
+// Validate password (minimum 8 characters with letters and numbers)
+const validatePasswordStrength = (password, returnSpecificMessage = false) => {
+  if (!password) {
+    return { valid: false, message: '' }
+  }
+  
+  const hasLetters = /[a-zA-Z]/.test(password)
+  const hasNumbers = /[0-9]/.test(password)
+  const length = password.length
+  
+  // Return specific error messages for real-time validation
+  if (returnSpecificMessage) {
+    if (length < 8) {
+      return { valid: false, message: language.value === 'tl' 
+        ? `${8 - length} mas maraming character ang kailangan`
+        : `${8 - length} more character(s) needed`
+      }
+    }
+    if (!hasLetters && hasNumbers) {
+      return { valid: false, message: language.value === 'tl'
+        ? 'Kailangan ng mga letrang A-Z o a-z'
+        : 'Add letters (A-Z or a-z)'
+      }
+    }
+    if (hasLetters && !hasNumbers) {
+      return { valid: false, message: language.value === 'tl'
+        ? 'Kailangan ng mga numero (0-9)'
+        : 'Add numbers (0-9)'
+      }
+    }
+    return { valid: true, message: '' }
+  }
+  
+  // Return general error messages for form submission
+  if (length < 8) {
+    return { valid: false, message: language.value === 'tl' 
+      ? 'Ang password ay dapat na hindi bababa sa 8 na karakter'
+      : 'Password must be at least 8 characters long'
+    }
+  }
+  
+  if (!hasLetters || !hasNumbers) {
+    return { valid: false, message: language.value === 'tl'
+      ? 'Ang password ay dapat na may mga letra at numero'
+      : 'Password must contain both letters and numbers'
+    }
+  }
+  
+  return { valid: true, message: '' }
+}
+
+// Real-time password validation
+const validatePasswordInput = () => {
+  const validation = validatePasswordStrength(signUpForm.value.password, true)
+  passwordError.value = validation.message
+}
+
 // Sign up handler
 const submitSignUp = async () => {
   errorMessage.value = ''
   loading.value = true
+
+  // Validate age (must be 18 years or older)
+  if (!signUpForm.value.date_of_birth) {
+    errorMessage.value = language.value === 'tl'
+      ? 'Kinakailangan ang petsa ng kapanganakan'
+      : 'Date of birth is required'
+    loading.value = false
+    return
+  }
+
+  const age = calculateAge(signUpForm.value.date_of_birth)
+  if (age < 18) {
+    errorMessage.value = language.value === 'tl'
+      ? `Dapat kang maging hindi bababa sa 18 taong gulang upang magrehistro. Ikaw ay kasalukuyang ${age} taong gulang.`
+      : `You must be at least 18 years old to register. You are currently ${age} years old.`
+    loading.value = false
+    return
+  }
+
+  // Validate phone number
+  if (!validatePhoneNumber(signUpForm.value.phone_number)) {
+    errorMessage.value = language.value === 'tl'
+      ? 'Ang numero ng telepono ay dapat na eksaktong 11 digit'
+      : 'Phone number must be exactly 11 digits'
+    loading.value = false
+    return
+  }
+
+  // Validate password strength
+  const passwordValidation = validatePasswordStrength(signUpForm.value.password)
+  if (!passwordValidation.valid) {
+    errorMessage.value = passwordValidation.message
+    loading.value = false
+    return
+  }
 
   if (signUpForm.value.password !== signUpForm.value.confirmPassword) {
     errorMessage.value = language.value === 'tl'
@@ -525,15 +666,33 @@ const submitSignUp = async () => {
 
     const data = await response.json()
     
-    // Show success message and redirect to login
+    // Show success message
     errorMessage.value = ''
-    router.push({ 
-      path: '/login', 
-      query: { message: language.value === 'tl' 
-        ? 'Matagumpay ang pagrehistro! Pakilagay ang inyong credentials.'
-        : 'Registration successful! Please login with your credentials.'
-      }
-    })
+    successMessage.value = language.value === 'tl' 
+      ? 'Matagumpay ang pagrehistro! Pakilagay ang inyong credentials.'
+      : 'Registration successful! Please login with your credentials.'
+    
+    // Reset form
+    signUpForm.value = {
+      full_name: '',
+      reference_number: '',
+      password: '',
+      confirmPassword: '',
+      role: 'farmer',
+      date_of_birth: '',
+      barangay_id: '',
+      address: '',
+      phone_number: '',
+      educational_status: ''
+    }
+    passwordError.value = ''
+    
+    // Clear success message after 5 seconds then redirect
+    setTimeout(() => {
+      successMessage.value = ''
+      router.push('/login')
+      isSignUp.value = false
+    }, 5000)
   } catch (err) {
     errorMessage.value = err.message || (language.value === 'tl'
       ? 'May naganap na error sa pagrehistro'
@@ -568,7 +727,7 @@ const handleForgotPassword = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 100vh;
+  min-height: 60vh;
   overflow: hidden;
 }
 
@@ -698,26 +857,26 @@ const handleForgotPassword = () => {
   z-index: 5;
   text-align: center;
   color: white;
-  padding: 2rem;
+  padding: 1.25rem;
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
 }
 
 .welcome-title {
-  font-size: 3rem;
+  font-size: 2.25rem;
   font-weight: 700;
-  margin-bottom: 1rem;
+  margin-bottom: 0.75rem;
   animation: fadeInUp 1s ease-out;
 }
 
 .welcome-subtitle {
-  font-size: 1.25rem;
-  margin-bottom: 1.5rem;
+  font-size: 1rem;
+  margin-bottom: 1rem;
   opacity: 0.95;
   animation: fadeInUp 1s ease-out 0.2s both;
 }
 
 .welcome-icon {
-  font-size: 4rem;
+  font-size: 3rem;
   animation: bounce 2s ease-in-out infinite;
 }
 
@@ -743,21 +902,22 @@ const handleForgotPassword = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #f5f5dc 0%, #fef3c7 100%);
-  padding: 0.75rem;
-  min-height: 100vh;
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  padding: 0.5rem;
+  min-height: 60vh;
   overflow-y: auto;
 }
 
 .form-container {
   width: 100%;
-  max-width: 500px;
+  max-width: 420px;
   background: rgba(255, 255, 255, 0.95);
-  border-radius: 24px;
-  padding: 1.5rem;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+  border-radius: 20px;
+  padding: 1.2rem;
+  box-shadow: 0 15px 45px rgba(22, 163, 74, 0.12);
   backdrop-filter: blur(10px);
   animation: slideInRight 0.6s ease-out;
+  border: 1px solid rgba(22, 163, 74, 0.1);
 }
 
 @keyframes slideInRight {
@@ -775,17 +935,17 @@ const handleForgotPassword = () => {
 .language-toggle {
   display: flex;
   gap: 0.5rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.75rem;
   justify-content: flex-end;
 }
 
 .lang-btn {
-  padding: 0.5rem 1rem;
+  padding: 0.375rem 0.875rem;
   border: 2px solid #d1d5db;
   background: white;
   border-radius: 8px;
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 0.8rem;
   font-weight: 500;
   transition: all 0.3s;
   color: #6b7280;
@@ -826,7 +986,7 @@ const handleForgotPassword = () => {
 /* Form Header */
 .form-header {
   text-align: center;
-  margin-bottom: 2rem;
+  margin-bottom: 0.6rem;
 }
 
 .form-icon {
@@ -841,24 +1001,33 @@ const handleForgotPassword = () => {
 }
 
 .form-title {
-  font-size: 2rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: #166534;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.15rem;
 }
 
 .form-subtitle {
   color: #6b7280;
-  font-size: 0.95rem;
+  font-size: 0.75rem;
+}
+
+.form-divider {
+  width: 45px;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #16a34a, transparent);
+  margin: 0.25rem auto;
+  border-radius: 2px;
 }
 
 /* Messages */
 .message {
-  padding: 1rem;
+  padding: 0.5rem 0.75rem;
   border-radius: 12px;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.6rem;
   text-align: center;
   font-weight: 500;
+  font-size: 0.75rem;
 }
 
 .success-message {
@@ -877,13 +1046,20 @@ const handleForgotPassword = () => {
 .auth-form {
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 0.6rem;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.3rem;
+}
+
+.form-error {
+  font-size: 0.75rem;
+  color: #991b1b;
+  font-weight: 500;
+  margin-top: 0.25rem;
 }
 
 .form-label {
@@ -892,7 +1068,7 @@ const handleForgotPassword = () => {
   gap: 0.5rem;
   font-weight: 600;
   color: #166534;
-  font-size: 0.9rem;
+  font-size: 0.8rem;
 }
 
 .label-icon {
@@ -900,10 +1076,10 @@ const handleForgotPassword = () => {
 }
 
 .form-input {
-  padding: 0.875rem 1rem;
-  border: 2px solid #e5e7eb;
+  padding: 0.65rem 2.8rem 0.65rem 0.75rem;
+  border: 2px solid #d1d5db;
   border-radius: 12px;
-  font-size: 1rem;
+  font-size: 0.9rem;
   transition: all 0.3s;
   background: white;
   color: #111827;
@@ -913,6 +1089,7 @@ const handleForgotPassword = () => {
   outline: none;
   border-color: #16a34a;
   box-shadow: 0 0 0 4px rgba(22, 163, 74, 0.1);
+  background: rgba(220, 252, 231, 0.3);
 }
 
 .password-input-wrapper {
@@ -921,19 +1098,55 @@ const handleForgotPassword = () => {
 
 .password-toggle {
   position: absolute;
-  right: 1rem;
+  right: 0.5rem;
   top: 50%;
   transform: translateY(-50%);
-  background: none;
+  background: transparent;
   border: none;
+  outline: none;
   cursor: pointer;
-  font-size: 1.2rem;
-  padding: 0.25rem;
-  transition: transform 0.2s;
+  padding: 0;
+  margin: 0;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #111827;
+  -webkit-appearance: none;
+  appearance: none;
+  box-shadow: none !important;
+  border: none !important;
+  outline: none !important;
+}
+
+.password-toggle:focus {
+  outline: none !important;
+  box-shadow: none !important;
+  border: none !important;
+  -webkit-focus-ring-color: transparent;
+}
+
+.password-toggle:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.password-toggle svg {
+  width: 1.2em;
+  height: 1.2em;
+  stroke: #111827;
 }
 
 .password-toggle:hover {
-  transform: translateY(-50%) scale(1.1);
+  transform: translateY(-50%) scale(1.15);
+  color: #166534;
+  outline: none;
+  border: none;
+  box-shadow: none;
+}
+
+.password-toggle:hover svg {
+  stroke: #166534;
 }
 
 /* Role Selector */
@@ -983,7 +1196,8 @@ const handleForgotPassword = () => {
 /* Forgot Password */
 .forgot-password {
   text-align: right;
-  margin-top: -0.5rem;
+  margin-top: -0.6rem;
+  margin-bottom: -0.4rem;
 }
 
 .forgot-link {
@@ -991,7 +1205,7 @@ const handleForgotPassword = () => {
   border: none;
   color: #16a34a;
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   text-decoration: underline;
   transition: color 0.2s;
@@ -1007,14 +1221,14 @@ const handleForgotPassword = () => {
   align-items: center;
   justify-content: center;
   gap: 0.75rem;
-  padding: 1rem 2rem;
+  padding: 0.75rem 2rem;
   border: none;
   border-radius: 12px;
-  font-size: 1rem;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.3s;
-  margin-top: 0.5rem;
+  margin-top: 0.1rem;
   position: relative;
   overflow: hidden;
 }
@@ -1044,12 +1258,14 @@ const handleForgotPassword = () => {
 }
 
 .primary-btn:hover:not(:disabled) {
+  background: linear-gradient(135deg, #15803d 0%, #16a34a 100%);
   transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(22, 163, 74, 0.4);
+  box-shadow: 0 8px 24px rgba(21, 128, 61, 0.4);
 }
 
 .primary-btn:active:not(:disabled) {
   transform: translateY(0);
+  background: linear-gradient(135deg, #166534 0%, #15803d 100%);
 }
 
 .primary-btn:disabled {
@@ -1073,11 +1289,11 @@ const handleForgotPassword = () => {
 /* Form Footer */
 .form-footer {
   text-align: center;
-  margin-top: 1.5rem;
-  padding-top: 1.5rem;
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
   border-top: 1px solid #e5e7eb;
   color: #6b7280;
-  font-size: 0.9rem;
+  font-size: 0.7rem;
 }
 
 .link-btn {
@@ -1089,6 +1305,7 @@ const handleForgotPassword = () => {
   text-decoration: underline;
   margin-left: 0.25rem;
   transition: color 0.2s;
+  font-size: 0.8rem;
 }
 
 .link-btn:hover {
@@ -1097,12 +1314,7 @@ const handleForgotPassword = () => {
 
 /* Info Card */
 .info-card {
-  margin-top: 2rem;
-  padding: 1.25rem;
-  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
-  border-radius: 16px;
-  border: 2px solid #fbbf24;
-  box-shadow: 0 4px 12px rgba(251, 191, 36, 0.2);
+  display: none;
 }
 
 .info-card-header {
@@ -1117,16 +1329,16 @@ const handleForgotPassword = () => {
 }
 
 .info-title {
-  font-size: 1rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  color: #92400e;
+  color: #166534;
   margin: 0;
 }
 
 .info-content {
-  color: #78350f;
-  font-size: 0.9rem;
-  line-height: 1.6;
+  color: #15803d;
+  font-size: 0.8rem;
+  line-height: 1.5;
   margin: 0;
 }
 

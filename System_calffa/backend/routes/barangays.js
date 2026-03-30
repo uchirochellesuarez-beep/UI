@@ -1,22 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const barangayConstants = require('../constants/barangays');
 
-// GET /api/barangays - Get all barangays with stats
+// GET /api/barangays - Get all available barangays (hardcoded: Camansihan and Managpi)
 router.get('/', async (req, res) => {
   try {
-    const query = `
-      SELECT 
-        id,
-        name,
-        location,
-        status
-      FROM barangays
-      WHERE status = 'active'
-      ORDER BY name ASC
-    `;
-    
-    const [barangays] = await db.execute(query);
+    // Return hardcoded barangays instead of querying the database
+    const barangays = barangayConstants.getAllBarangays();
     res.json({ success: true, barangays });
   } catch (error) {
     console.error('Error fetching barangays:', error);
@@ -28,29 +19,28 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const { id } = req.params;
+    const barangayId = parseInt(id);
     
-    // Get barangay info
-    const [barangays] = await db.query('SELECT * FROM barangays WHERE id = ?', [id]);
-    if (barangays.length === 0) {
+    // Get barangay from hardcoded constants
+    const barangay = barangayConstants.getBarangayById(barangayId);
+    if (!barangay) {
       return res.status(404).json({ success: false, message: 'Barangay not found' });
     }
     
-    const barangay = barangays[0];
-    
-    // Get farmers (role = 'farmer')
+    // Get farmers from database (using barangay_id)
     const [farmers] = await db.query(
       `SELECT id, reference_number, full_name, phone_number, date_of_birth, role, status, registered_on
        FROM farmers 
-       WHERE address = ? AND status = 'approved' AND role = 'farmer'
+       WHERE barangay_id = ? AND status = 'approved' AND role = 'farmer'
        ORDER BY full_name ASC`,
-      [barangay.name]
+      [barangayId]
     );
     
-    // Get officers (president, treasurer, auditor, operator)
+    // Get officers from database
     const [officers] = await db.query(
       `SELECT id, reference_number, full_name, phone_number, date_of_birth, role, status, registered_on
        FROM farmers 
-       WHERE address = ? AND status = 'approved' AND role IN ('president', 'treasurer', 'auditor', 'operator')
+       WHERE barangay_id = ? AND status = 'approved' AND role IN ('president', 'treasurer', 'auditor', 'operator')
        ORDER BY 
          CASE role
            WHEN 'president' THEN 1
@@ -60,7 +50,7 @@ router.get('/:id', async (req, res) => {
            ELSE 5
          END,
          full_name ASC`,
-      [barangay.name]
+      [barangayId]
     );
     
     res.json({
@@ -75,212 +65,105 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// PUT /api/barangays/:id - Update barangay information
+// ===== BARANGAY CRUD OPERATIONS ARE DISABLED =====
+// Barangays are now fixed and hardcoded (Camansihan and Managpi)
+// No new barangays can be added, and existing ones cannot be modified or deleted
+
+// PUT /api/barangays/:id - DISABLED - Barangays cannot be modified
 router.put('/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { name, status, total_area, contact_person, contact_number } = req.body;
-    
-    await db.query(
-      `UPDATE barangays 
-       SET name = ?, status = ?, total_area = ?, contact_person = ?, contact_number = ?
-       WHERE id = ?`,
-      [name, status, total_area, contact_person, contact_number, id]
-    );
-    
-    res.json({ success: true, message: 'Barangay updated successfully' });
-  } catch (error) {
-    console.error('Error updating barangay:', error);
-    res.status(500).json({ success: false, message: 'Failed to update barangay' });
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Barangay modifications are disabled. Barangays are now fixed: Camansihan and Managpi.' 
+  });
 });
 
-// POST /api/barangays - Add new barangay
+// POST /api/barangays - DISABLED - New barangays cannot be added
 router.post('/', async (req, res) => {
-  try {
-    const { name, total_area, status } = req.body;
-    
-    if (!name) {
-      return res.status(400).json({ success: false, message: 'Barangay name is required' });
-    }
-
-    const [result] = await db.query(
-      `INSERT INTO barangays (name, total_area, status)
-       VALUES (?, ?, ?)`,
-      [name, total_area || 0, status || 'active']
-    );
-    
-    res.json({ success: true, message: 'Barangay added successfully', id: result.insertId });
-  } catch (error) {
-    console.error('Error adding barangay:', error);
-    if (error.code === 'ER_DUP_ENTRY') {
-      res.status(400).json({ success: false, message: 'Barangay name already exists' });
-    } else {
-      res.status(500).json({ success: false, message: 'Failed to add barangay' });
-    }
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Adding new barangays is disabled. Only Camansihan and Managpi are available.' 
+  });
 });
 
-// DELETE /api/barangays/:id - Delete barangay
+// DELETE /api/barangays/:id - DISABLED - Barangays cannot be deleted
 router.delete('/:id', async (req, res) => {
-  try {
-    const { id } = req.params;
-    
-    await db.query('DELETE FROM barangays WHERE id = ?', [id]);
-    
-    res.json({ success: true, message: 'Barangay deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting barangay:', error);
-    res.status(500).json({ success: false, message: 'Failed to delete barangay' });
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Barangay deletion is disabled. Barangays are now fixed.' 
+  });
 });
 
-// POST /api/barangays/:id/officers - Add barangay officer
+// ===== BARANGAY OFFICER MANAGEMENT - DISABLED =====
+// Officer management is disabled as barangays are now fixed
+
+// POST /api/barangays/:id/officers - DISABLED
 router.post('/:id/officers', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { farmer_id, position, assigned_date } = req.body;
-    
-    await db.query(
-      `INSERT INTO barangay_officers (barangay_id, farmer_id, position, assigned_date, status)
-       VALUES (?, ?, ?, ?, 'active')`,
-      [id, farmer_id, position, assigned_date]
-    );
-    
-    res.json({ success: true, message: 'Officer added successfully' });
-  } catch (error) {
-    console.error('Error adding officer:', error);
-    res.status(500).json({ success: false, message: 'Failed to add officer' });
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Barangay officer management is disabled. Barangays are now fixed.' 
+  });
 });
 
-// PUT /api/barangays/:id/officers/:officerId - Update officer
+// PUT /api/barangays/:id/officers/:officerId - DISABLED
 router.put('/:id/officers/:officerId', async (req, res) => {
-  try {
-    const { officerId } = req.params;
-    const { position, end_date, status } = req.body;
-    
-    await db.query(
-      `UPDATE barangay_officers 
-       SET position = ?, end_date = ?, status = ?
-       WHERE id = ?`,
-      [position, end_date, status, officerId]
-    );
-    
-    res.json({ success: true, message: 'Officer updated successfully' });
-  } catch (error) {
-    console.error('Error updating officer:', error);
-    res.status(500).json({ success: false, message: 'Failed to update officer' });
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Barangay officer management is disabled.' 
+  });
 });
 
-// DELETE /api/barangays/:id/officers/:officerId - Remove officer
+// DELETE /api/barangays/:id/officers/:officerId - DISABLED
 router.delete('/:id/officers/:officerId', async (req, res) => {
-  try {
-    const { officerId } = req.params;
-    
-    await db.query('DELETE FROM barangay_officers WHERE id = ?', [officerId]);
-    
-    res.json({ success: true, message: 'Officer removed successfully' });
-  } catch (error) {
-    console.error('Error removing officer:', error);
-    res.status(500).json({ success: false, message: 'Failed to remove officer' });
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Barangay officer management is disabled.' 
+  });
 });
 
-// POST /api/barangays/:id/contributions - Add contribution
+// ===== BARANGAY CONTRIBUTIONS MANAGEMENT - DISABLED =====
+// Contribution management is disabled as barangays are now fixed
+
+// POST /api/barangays/:id/contributions - DISABLED
 router.post('/:id/contributions', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { amount, contribution_type, contribution_date, description, received_by, receipt_number } = req.body;
-    
-    await db.query(
-      `INSERT INTO barangay_contributions 
-       (barangay_id, amount, contribution_type, contribution_date, description, received_by, receipt_number, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
-      [id, amount, contribution_type, contribution_date, description, received_by, receipt_number]
-    );
-    
-    res.json({ success: true, message: 'Contribution recorded successfully' });
-  } catch (error) {
-    console.error('Error adding contribution:', error);
-    res.status(500).json({ success: false, message: 'Failed to record contribution' });
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Barangay contribution management is disabled. Barangays are now fixed.' 
+  });
 });
 
-// PUT /api/barangays/:id/contributions/:contributionId - Update contribution
+// PUT /api/barangays/:id/contributions/:contributionId - DISABLED
 router.put('/:id/contributions/:contributionId', async (req, res) => {
-  try {
-    const { contributionId } = req.params;
-    const { status, amount, contribution_type, description } = req.body;
-    
-    await db.query(
-      `UPDATE barangay_contributions 
-       SET status = ?, amount = ?, contribution_type = ?, description = ?
-       WHERE id = ?`,
-      [status, amount, contribution_type, description, contributionId]
-    );
-    
-    res.json({ success: true, message: 'Contribution updated successfully' });
-  } catch (error) {
-    console.error('Error updating contribution:', error);
-    res.status(500).json({ success: false, message: 'Failed to update contribution' });
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Barangay contribution management is disabled.' 
+  });
 });
 
-// POST /api/barangays/:id/activities - Add activity
+// ===== BARANGAY ACTIVITIES MANAGEMENT - DISABLED =====
+// Activity management is disabled as barangays are now fixed
+
+// POST /api/barangays/:id/activities - DISABLED
 router.post('/:id/activities', async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { activity_name, activity_type, description, activity_date, location, participants_count, budget, organized_by } = req.body;
-    
-    await db.query(
-      `INSERT INTO barangay_activities 
-       (barangay_id, activity_name, activity_type, description, activity_date, location, participants_count, budget, organized_by, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'planned')`,
-      [id, activity_name, activity_type, description, activity_date, location, participants_count, budget, organized_by]
-    );
-    
-    res.json({ success: true, message: 'Activity created successfully' });
-  } catch (error) {
-    console.error('Error adding activity:', error);
-    res.status(500).json({ success: false, message: 'Failed to create activity' });
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Barangay activity management is disabled. Barangays are now fixed.' 
+  });
 });
 
-// PUT /api/barangays/:id/activities/:activityId - Update activity
+// PUT /api/barangays/:id/activities/:activityId - DISABLED
 router.put('/:id/activities/:activityId', async (req, res) => {
-  try {
-    const { activityId } = req.params;
-    const { activity_name, activity_type, description, activity_date, location, participants_count, budget, status } = req.body;
-    
-    await db.query(
-      `UPDATE barangay_activities 
-       SET activity_name = ?, activity_type = ?, description = ?, activity_date = ?, 
-           location = ?, participants_count = ?, budget = ?, status = ?
-       WHERE id = ?`,
-      [activity_name, activity_type, description, activity_date, location, participants_count, budget, status, activityId]
-    );
-    
-    res.json({ success: true, message: 'Activity updated successfully' });
-  } catch (error) {
-    console.error('Error updating activity:', error);
-    res.status(500).json({ success: false, message: 'Failed to update activity' });
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Barangay activity management is disabled.' 
+  });
 });
 
-// DELETE /api/barangays/:id/activities/:activityId - Delete activity
+// DELETE /api/barangays/:id/activities/:activityId - DISABLED
 router.delete('/:id/activities/:activityId', async (req, res) => {
-  try {
-    const { activityId } = req.params;
-    
-    await db.query('DELETE FROM barangay_activities WHERE id = ?', [activityId]);
-    
-    res.json({ success: true, message: 'Activity deleted successfully' });
-  } catch (error) {
-    console.error('Error deleting activity:', error);
-    res.status(500).json({ success: false, message: 'Failed to delete activity' });
-  }
+  res.status(403).json({ 
+    success: false, 
+    message: 'Barangay activity management is disabled.' 
+  });
 });
 
 // GET /api/barangays/stats/summary - Get federation-wide statistics

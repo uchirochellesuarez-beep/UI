@@ -440,6 +440,74 @@ router.post('/announcements', verifyToken, (req, res, next) => {
   }
 });
 
+// PUT /announcements/:id - Update announcement
+router.put('/announcements/:id', verifyToken, (req, res, next) => {
+  uploadAnnouncementImage(req, res, (err) => {
+    if (err) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+    next();
+  });
+}, async (req, res) => {
+  try {
+    const announcementId = Number(req.params.id);
+    const userId = req.user?.id;
+    const { title, content } = req.body;
+
+    if (!Number.isInteger(announcementId) || announcementId <= 0) {
+      return res.status(400).json({ success: false, message: 'Invalid announcement id.' });
+    }
+
+    if (!title?.trim() || !content?.trim()) {
+      return res.status(400).json({ success: false, message: 'Title and content are required.' });
+    }
+
+    // Get the announcement to verify ownership
+    const [rows] = await pool.execute(
+      'SELECT id, author_id, image FROM announcements WHERE id = ?',
+      [announcementId]
+    );
+
+    if (rows.length === 0) {
+      return res.status(404).json({ success: false, message: 'Announcement not found.' });
+    }
+
+    const announcement = rows[0];
+
+    // Only the author can edit their own announcement
+    if (announcement.author_id !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only edit your own announcements.'
+      });
+    }
+
+    // Handle image update
+    let imageToStore = announcement.image;
+    if (req.file) {
+      // Delete old image if it exists
+      if (announcement.image && announcement.image.startsWith('/uploads/announcements/')) {
+        const oldFilePath = path.join(__dirname, '..', announcement.image.replace(/^\//, ''));
+        fs.promises.unlink(oldFilePath).catch(() => {});
+      }
+      imageToStore = `/uploads/announcements/${req.file.filename}`;
+    }
+
+    // Update the announcement
+    await pool.execute(
+      `UPDATE announcements 
+       SET title = ?, content = ?, image = ?, updated_at = NOW()
+       WHERE id = ?`,
+      [title.trim(), content.trim(), imageToStore, announcementId]
+    );
+
+    return res.json({ success: true, message: 'Announcement updated successfully.' });
+  } catch (err) {
+    console.error('Error updating announcement:', err);
+    return res.status(500).json({ success: false, message: 'Failed to update announcement' });
+  }
+});
+
 const deleteAnnouncementByRules = async (req, res, announcementId) => {
   const role = normalizeRole(req.user?.role);
 

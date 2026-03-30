@@ -22,85 +22,6 @@
             <span class="icon">🔔</span>
             <span v-if="notificationCount > 0" class="badge">{{ notificationCount }}</span>
           </button>
-          
-          <!-- Notifications Dropdown -->
-          <div v-if="showNotifications" class="notifications-dropdown" ref="notificationsRef">
-            <div class="notifications-header">
-              <h3>Notifications</h3>
-              <div class="notifications-header-actions">
-                <button v-if="unreadCount > 0" class="mark-read-btn" @click="markAllAsRead">Mark all read</button>
-                <button class="clear-all-btn" @click="clearAllNotifications">Clear All</button>
-              </div>
-            </div>
-
-            <!-- Tab filter (System tab only for admin roles) -->
-            <div class="notification-tabs">
-              <button 
-                class="notif-tab" 
-                :class="{ active: activeTab === 'due' }" 
-                @click="activeTab = 'due'"
-              >
-                Due Dates
-                <span v-if="dueNotifications.length > 0" class="tab-badge">{{ dueNotifications.length }}</span>
-              </button>
-              <button 
-                v-if="isAdminRole"
-                class="notif-tab" 
-                :class="{ active: activeTab === 'system' }" 
-                @click="activeTab = 'system'"
-              >
-                System
-                <span v-if="systemNotifications.length > 0" class="tab-badge">{{ systemNotifications.length }}</span>
-              </button>
-            </div>
-
-            <div class="notifications-list">
-              <!-- Due Date Notifications -->
-              <template v-if="activeTab === 'due'">
-                <div 
-                  v-for="notification in dueNotifications" 
-                  :key="'due-' + notification.id"
-                  class="notification-item"
-                  :class="[getDueSeverity(notification), { unread: !notification.is_read }]"
-                  @click="handleNotificationClick(notification)"
-                >
-                  <div class="notification-icon">{{ getDueIcon(notification) }}</div>
-                  <div class="notification-content">
-                    <div class="notification-title">{{ notification.title }}</div>
-                    <div class="notification-message">{{ notification.message }}</div>
-                    <div class="notification-meta">
-                      <span class="notification-time">{{ formatTriggerDate(notification.trigger_date) }}</span>
-                      <span v-if="!notification.is_read" class="unread-dot"></span>
-                    </div>
-                  </div>
-                </div>
-                <div v-if="dueNotifications.length === 0" class="no-notifications">
-                  <span class="empty-icon">✅</span>
-                  <span>No upcoming due dates</span>
-                </div>
-              </template>
-
-              <!-- System Notifications (original ones) -->
-              <template v-if="activeTab === 'system'">
-                <div 
-                  v-for="notification in systemNotifications" 
-                  :key="notification.id"
-                  class="notification-item"
-                  :class="notification.severity"
-                >
-                  <div class="notification-icon">{{ notification.icon }}</div>
-                  <div class="notification-content">
-                    <div class="notification-title">{{ notification.title }}</div>
-                    <div class="notification-message">{{ notification.message }}</div>
-                    <div class="notification-time">{{ notification.time }}</div>
-                  </div>
-                </div>
-                <div v-if="systemNotifications.length === 0" class="no-notifications">
-                  <span>No system notifications</span>
-                </div>
-              </template>
-            </div>
-          </div>
         </div>
 
         <!-- Logout -->
@@ -147,6 +68,62 @@
         </div>
       </div>
     </div>
+
+    <!-- Notifications Modal (teleported to body to center on page) -->
+    <Teleport to="body">
+      <div v-if="showNotifications" class="notifications-modal-overlay" @click="showNotifications = false">
+        <div class="notifications-modal" @click.stop ref="notificationsRef">
+          <div class="notifications-header">
+            <h3>Notifications</h3>
+            <div class="notifications-header-actions">
+              <button v-if="unreadCount > 0" class="mark-read-btn" @click="markAllAsRead">Mark all read</button>
+              <button class="modal-close" @click="showNotifications = false">&times;</button>
+            </div>
+          </div>
+
+          <div class="notifications-list">
+            <div 
+              v-for="notification in notifications" 
+              :key="notification.id"
+              class="notification-item"
+              :class="{ unread: !notification.is_read }"
+              @click="handleNotificationClick(notification)"
+            >
+              <div class="notification-icon">{{ notification.icon }}</div>
+              <div class="notification-content">
+                <div class="notification-title">{{ notification.title }}</div>
+                <div class="notification-message">{{ notification.message }}</div>
+                <div class="notification-date">{{ formatNotificationDate(notification.trigger_date) }}</div>
+              </div>
+              <div v-if="!notification.is_read" class="unread-indicator"></div>
+            </div>
+            <div v-if="notifications.length === 0" class="no-notifications">
+              <span class="empty-icon">✅</span>
+              <span>All caught up!</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- Logout Confirmation Modal (teleported to body to avoid parent transform breaking fixed positioning) -->
+    <Teleport to="body">
+      <div v-if="showLogoutConfirm" class="logout-modal-overlay" @click="showLogoutConfirm = false">
+        <div class="logout-modal" @click.stop>
+          <div class="modal-header">
+            <h3>Confirm Logout</h3>
+            <button class="modal-close" @click="showLogoutConfirm = false">&times;</button>
+          </div>
+          <div class="modal-body">
+            <p>Are you sure you want to logout?</p>
+          </div>
+          <div class="modal-footer">
+            <button class="btn-cancel" @click="showLogoutConfirm = false">No, Stay</button>
+            <button class="btn-logout" @click="confirmLogout">Yes, Logout</button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </header>
 </template>
 
@@ -162,9 +139,13 @@ const systemStatus = ref(true)
 const currentTime = ref('')
 const showNotifications = ref(false)
 const notificationsRef = ref(null)
-const activeTab = ref('due')
+const showLogoutConfirm = ref(false)
 
-// Role check: admin roles see system notifications, farmers only see due dates
+// Unified notifications array (Facebook-style)
+const notifications = ref([])
+const unreadCount = ref(0)
+
+// Role check
 const userRole = computed(() => authStore.currentUser?.role)
 const isAdminRole = computed(() => ['admin', 'treasurer', 'president'].includes(userRole.value))
 
@@ -181,6 +162,19 @@ const userInitials = computed(() => {
 })
 
 const userAvatar = computed(() => {
+  // Use actual profile picture if available, otherwise generate initials avatar
+  if (authStore.currentUser?.profile_picture) {
+    const profilePicture = authStore.currentUser.profile_picture
+    // Check if it's already a full URL (Google profile pictures start with https://)
+    if (profilePicture.startsWith('http://') || profilePicture.startsWith('https://')) {
+      return profilePicture
+    }
+    // For local uploads (starts with /uploads/), return as-is
+    // The /uploads path is proxied to the backend via Vite in development
+    // and served directly by the backend in production
+    return profilePicture
+  }
+  // Fallback to generated initials avatar if no profile picture
   return (
     "https://ui-avatars.com/api/?name=" +
     encodeURIComponent(userName.value) +
@@ -188,161 +182,166 @@ const userAvatar = computed(() => {
   )
 })
 
-// ─── Due-date notifications from backend ───
-const dueNotifications = ref([])
-const unreadCount = ref(0)
-
-// System notifications (original activity-log based)
-const systemNotifications = ref([])
-
-// Total badge count: farmers only see due-date count, admins see both
-const notificationCount = computed(() => {
-  if (isAdminRole.value) {
-    return unreadCount.value + systemNotifications.value.length
-  }
-  return unreadCount.value
-})
+// ─── Unified Notifications (Due date + System) ───
+const notificationCount = computed(() => unreadCount.value)
 
 const getAuthHeaders = () => {
   const token = authStore.token || localStorage.getItem('token')
+  const hasToken = !!token
+  
+  if (!hasToken) {
+    console.warn('⚠️ No token found in authStore or localStorage')
+    console.log('authStore.token:', authStore.token ? 'exists' : 'null')
+    console.log('localStorage.token:', localStorage.getItem('token') ? 'exists' : 'null')
+  }
+  
   return token ? { 'Authorization': `Bearer ${token}` } : {}
 }
 
-// Load due-date notifications from the new backend API
-const loadDueNotifications = async () => {
+// Load all due-date notifications
+const loadNotifications = async () => {
   try {
-    const headers = getAuthHeaders()
-    if (!headers.Authorization) return
+    const headers = { ...getAuthHeaders(), 'Content-Type': 'application/json' }
+    if (!headers.Authorization) {
+      console.warn('⚠️ [loadNotifications] No authorization token available')
+      return
+    }
 
+    console.log('📬 [loadNotifications] Fetching notifications with token...')
+    console.log('🔐 Token preview:', headers.Authorization.substring(0, 30) + '...')
+
+    // Get device date in YYYY-MM-DD format
+    const today = new Date()
+    const deviceDateStr = today.getFullYear() + '-' + 
+                          String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+                          String(today.getDate()).padStart(2, '0')
+    
+    // Send device date to backend for proper notification filtering
     const [notifRes, countRes] = await Promise.all([
-      fetch('/api/notifications', { headers }),
-      fetch('/api/notifications/unread-count', { headers })
+      fetch(`/api/notifications?deviceDate=${deviceDateStr}`, { method: 'GET', headers }),
+      fetch(`/api/notifications/unread-count?deviceDate=${deviceDateStr}`, { method: 'GET', headers })
     ])
 
-    if (notifRes.ok) {
-      const data = await notifRes.json()
-      dueNotifications.value = data.notifications || []
-    }
-
-    if (countRes.ok) {
-      const data = await countRes.json()
-      unreadCount.value = data.count || 0
-    }
-  } catch (error) {
-    console.error('Error loading due-date notifications:', error)
-  }
-}
-
-// Load system notifications (original logic: pending farmers + activity logs)
-const loadSystemNotifications = async () => {
-  try {
-    const notifs = []
-    
-    const farmersRes = await fetch('/api/farmers/pending')
-    if (farmersRes.ok) {
-      const pendingFarmers = await farmersRes.json()
-      if (pendingFarmers.length > 0) {
-        notifs.push({
-          id: 'pending-farmers',
-          title: 'Pending Approvals',
-          message: `${pendingFarmers.length} farmer${pendingFarmers.length > 1 ? 's' : ''} waiting for approval`,
-          time: 'Now',
-          severity: 'warning',
-          icon: '⏳'
-        })
+    if (!notifRes.ok) {
+      const responseText = await notifRes.text()
+      console.error(`❌ [/api/notifications] Status: ${notifRes.status} ${notifRes.statusText}`)
+      console.error('Response:', responseText.substring(0, 200))
+      if (notifRes.status === 401) {
+        console.error('🔐 Authentication failed - Please login again')
+        authStore.logout()
+        router.push('/login')
       }
+      return
     }
-    
-    const logsRes = await fetch('/api/activity-logs?limit=5')
-    if (logsRes.ok) {
-      const logs = await logsRes.json()
-      const recentLogs = Array.isArray(logs) ? logs : logs.logs || []
-      
-      recentLogs.forEach(log => {
-        const timeAgo = formatTimeAgo(log.created_at)
-        notifs.push({
-          id: `log-${log.id}`,
-          title: formatActivityTitle(log.activity_type),
-          message: log.activity_description || `${log.full_name || 'User'} performed an action`,
-          time: timeAgo,
-          severity: getNotificationSeverity(log.activity_type),
-          icon: getActivityIcon(log.activity_type)
-        })
-      })
+
+    if (!countRes.ok) {
+      console.error(`❌ [/api/notifications/unread-count] Status: ${countRes.status}`)
+      return
     }
+
+    const data = await notifRes.json()
+    const notifs = data.notifications || []
     
-    systemNotifications.value = notifs.slice(0, 10)
+    // Transform to unified format with icons
+    notifications.value = notifs.map(n => ({
+      ...n,
+      icon: getNotificationIcon(n.reference_type)
+    }))
+    
+    console.log(`✅ [loadNotifications] Loaded ${notifs.length} notifications`)
+
+    const countData = await countRes.json()
+    unreadCount.value = countData.count || 0
   } catch (error) {
-    console.error('Error loading system notifications:', error)
+    console.error('❌ [loadNotifications] Exception:', error)
   }
 }
 
-const loadNotifications = async () => {
-  // Farmers only load due-date notifications; admins load both
-  if (isAdminRole.value) {
-    await Promise.all([loadDueNotifications(), loadSystemNotifications()])
-  } else {
-    await loadDueNotifications()
+const getNotificationIcon = (referenceType) => {
+  const icons = {
+    'loan': '💰',
+    'machinery_booking': '🚜'
   }
+  return icons[referenceType] || '🔔'
 }
 
-// ─── Due notification helpers ───
-const getDueSeverity = (notification) => {
-  const type = notification.notification_type
-  if (type === 'due_day') return 'critical'
-  if (type === '1_day' || type === '2_days') return 'urgent'
-  if (type === '3_days' || type === 'last_week') return 'warning'
-  return 'info'
-}
-
-const getDueIcon = (notification) => {
-  const type = notification.notification_type
-  if (type === 'due_day') return '🔴'
-  if (type === '1_day') return '❗'
-  if (type === '2_days' || type === '3_days') return '🚨'
-  if (type === 'last_week') return '🔔'
-  return '⚠️'
-}
-
-const formatTriggerDate = (dateStr) => {
-  if (!dateStr) return ''
-  const d = new Date(dateStr + 'T00:00:00')
-  const now = new Date()
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-  const trigger = new Date(d.getFullYear(), d.getMonth(), d.getDate())
-  const diffDays = Math.round((today - trigger) / (1000 * 60 * 60 * 24))
+const formatNotificationDate = (dateStr) => {
+  if (!dateStr) return 'No date'
   
-  if (diffDays === 0) return 'Today'
-  if (diffDays === 1) return 'Yesterday'
-  if (diffDays < 7) return `${diffDays} days ago`
-  return d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })
+  try {
+    let d;
+    
+    // Handle string dates
+    if (typeof dateStr === 'string') {
+      // Remove time portion if present
+      const dateOnly = dateStr.split('T')[0]
+      
+      // Parse YYYY-MM-DD format
+      if (dateOnly.match(/^\d{4}-\d{2}-\d{2}$/)) {
+        const [year, month, day] = dateOnly.split('-').map(Number)
+        d = new Date(year, month - 1, day, 0, 0, 0, 0)
+      } else {
+        d = new Date(dateStr)
+      }
+    } else {
+      d = new Date(dateStr)
+    }
+    
+    // Validate date
+    if (isNaN(d.getTime())) {
+      console.warn('⚠️ Invalid date:', dateStr)
+      return dateStr ? dateStr.substring(0, 10) : 'Invalid date'
+    }
+    
+    // Calculate difference using only date parts (no time component)
+    const now = new Date()
+    const todayMs = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+    const notifMs = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+    const diffDays = Math.round((notifMs - todayMs) / (1000 * 60 * 60 * 24))
+    
+    if (diffDays === 0) return 'Today'
+    if (diffDays === 1) return 'Tomorrow'
+    if (diffDays === -1) return 'Yesterday'
+    if (diffDays > 0 && diffDays < 7) return `In ${diffDays} days`
+    if (diffDays < 0 && diffDays > -7) return `${Math.abs(diffDays)} days ago`
+    
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  } catch (err) {
+    console.error('Error formatting notification date:', err)
+    return dateStr ? String(dateStr).substring(0, 10) : 'Invalid date'
+  }
 }
 
-// ─── Click handler: navigate to loan or machinery page with highlight ───
+// ─── Click handler: mark as read and navigate ───
 const handleNotificationClick = async (notification) => {
   // Mark as read
   try {
     const headers = { ...getAuthHeaders(), 'Content-Type': 'application/json' }
-    await fetch(`/api/notifications/${notification.id}/read`, { method: 'PUT', headers })
+    const response = await fetch(`/api/notifications/${notification.id}/read`, { method: 'PUT', headers })
+    if (!response.ok) {
+      console.error(`Failed to mark notification as read: ${response.status}`)
+      return
+    }
     notification.is_read = 1
     unreadCount.value = Math.max(0, unreadCount.value - 1)
   } catch (e) {
     console.error('Error marking notification read:', e)
+    return
   }
 
   showNotifications.value = false
 
   // Navigate based on reference type
   if (notification.reference_type === 'loan') {
-    const userRole = authStore.currentUser?.role
-    if (['admin', 'treasurer'].includes(userRole)) {
+    const role = authStore.currentUser?.role
+    if (['admin', 'treasurer', 'president'].includes(role)) {
       router.push({ path: '/admin-loans', query: { highlight: notification.reference_id, type: 'loan' } })
     } else {
       router.push({ path: '/loan', query: { highlight: notification.reference_id, type: 'loan' } })
     }
   } else if (notification.reference_type === 'machinery_booking') {
-    const userRole = authStore.currentUser?.role
-    if (['admin', 'treasurer', 'president'].includes(userRole)) {
+    const role = authStore.currentUser?.role
+    if (['admin', 'treasurer', 'president'].includes(role)) {
       router.push({ path: '/machinery-financial', query: { highlight: notification.reference_id, type: 'booking' } })
     } else {
       router.push({ path: '/machinery-booking', query: { highlight: notification.reference_id, type: 'booking' } })
@@ -353,81 +352,22 @@ const handleNotificationClick = async (notification) => {
 const markAllAsRead = async () => {
   try {
     const headers = { ...getAuthHeaders(), 'Content-Type': 'application/json' }
-    await fetch('/api/notifications/read-all', { method: 'PUT', headers })
-    dueNotifications.value.forEach(n => n.is_read = 1)
+    
+    // Get device date in YYYY-MM-DD format
+    const today = new Date()
+    const deviceDateStr = today.getFullYear() + '-' + 
+                          String(today.getMonth() + 1).padStart(2, '0') + '-' + 
+                          String(today.getDate()).padStart(2, '0')
+    
+    const response = await fetch(`/api/notifications/read-all?deviceDate=${deviceDateStr}`, { method: 'PUT', headers })
+    if (!response.ok) {
+      console.error(`Failed to mark all as read: ${response.status}`)
+      return
+    }
+    notifications.value.forEach(n => n.is_read = 1)
     unreadCount.value = 0
   } catch (e) {
     console.error('Error marking all as read:', e)
-  }
-}
-
-const formatTimeAgo = (timestamp) => {
-  if (!timestamp) return 'Recently'
-  const now = new Date()
-  const date = new Date(timestamp)
-  const seconds = Math.floor((now - date) / 1000)
-  
-  if (seconds < 60) return 'Just now'
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours ago`
-  if (seconds < 604800) return `${Math.floor(seconds / 86400)} days ago`
-  return date.toLocaleDateString()
-}
-
-const formatActivityTitle = (type) => {
-  const titles = {
-    'login': 'User Login',
-    'logout': 'User Logout',
-    'profile_update': 'Profile Updated',
-    'membership_change': 'Membership Changed',
-    'contribution': 'New Contribution',
-    'activity_participation': 'Activity Joined',
-    'account_created': 'New Account',
-    'document_upload': 'Document Uploaded',
-    'password_change': 'Password Changed'
-  }
-  return titles[type] || type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())
-}
-
-const getActivityIcon = (type) => {
-  const icons = {
-    'login': '🔓',
-    'logout': '🚪',
-    'profile_update': '✏️',
-    'membership_change': '👤',
-    'contribution': '💰',
-    'activity_participation': '📅',
-    'account_created': '➕',
-    'document_upload': '📄',
-    'password_change': '🔑'
-  }
-  return icons[type] || '📋'
-}
-
-const getNotificationSeverity = (type) => {
-  if (['password_change', 'membership_change'].includes(type)) return 'warning'
-  if (['contribution', 'account_created'].includes(type)) return 'success'
-  return 'info'
-}
-
-const updateTime = () => {
-  const now = new Date()
-  currentTime.value = now.toLocaleTimeString('en-US', { 
-    hour: '2-digit', 
-    minute: '2-digit',
-    hour12: true 
-  })
-}
-
-const refreshData = () => {
-  // Trigger refresh animation
-  const btn = document.querySelector('.refresh-btn')
-  if (btn) {
-    btn.classList.add('refreshing')
-    setTimeout(() => {
-      btn.classList.remove('refreshing')
-      updateTime()
-    }, 1000)
   }
 }
 
@@ -438,12 +378,13 @@ const toggleNotifications = () => {
   }
 }
 
-const clearAllNotifications = () => {
-  if (activeTab.value === 'due') {
-    markAllAsRead()
-  } else {
-    systemNotifications.value = []
-  }
+const updateTime = () => {
+  const now = new Date()
+  currentTime.value = now.toLocaleTimeString('en-US', { 
+    hour: '2-digit', 
+    minute: '2-digit',
+    hour12: true 
+  })
 }
 
 const handleClickOutside = (event) => {
@@ -461,6 +402,11 @@ const goToSettings = () => {
 }
 
 const handleLogout = () => {
+  showLogoutConfirm.value = true
+}
+
+const confirmLogout = () => {
+  showLogoutConfirm.value = false
   authStore.logout()
   router.push('/login')
 }
@@ -754,261 +700,6 @@ onMounted(() => {
   position: relative;
 }
 
-.notifications-dropdown {
-  position: absolute;
-  top: calc(100% + 12px);
-  right: 0;
-  width: 360px;
-  max-height: 480px;
-  background: white;
-  border-radius: 16px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
-  z-index: 1000;
-  overflow: hidden;
-  animation: slideDown 0.3s ease;
-}
-
-@media (max-width: 1024px) {
-  .notifications-dropdown {
-    width: 320px;
-    max-height: 400px;
-  }
-}
-
-@media (max-width: 768px) {
-  .notifications-dropdown {
-    width: calc(100vw - 32px);
-    right: auto;
-    left: 16px;
-    max-height: 60vh;
-  }
-}
-
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.notifications-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px 20px;
-  border-bottom: 1px solid #e5e7eb;
-  background: #f9fafb;
-}
-
-.notifications-header h3 {
-  font-size: 16px;
-  font-weight: 700;
-  color: #111827;
-  margin: 0;
-}
-
-.clear-all-btn {
-  padding: 4px 12px;
-  background: transparent;
-  border: none;
-  color: #166534;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: background 0.2s;
-}
-
-.clear-all-btn:hover {
-  background: #e5e7eb;
-}
-
-.notifications-list {
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.notification-item {
-  display: flex;
-  gap: 12px;
-  padding: 16px 20px;
-  border-bottom: 1px solid #f3f4f6;
-  transition: background 0.2s;
-  cursor: pointer;
-}
-
-.notification-item:hover {
-  background: #f9fafb;
-}
-
-.notification-item.success {
-  border-left: 3px solid #10b981;
-}
-
-.notification-item.warning {
-  border-left: 3px solid #f59e0b;
-}
-
-.notification-item.info {
-  border-left: 3px solid #3b82f6;
-}
-
-.notification-item.urgent {
-  border-left: 3px solid #ef4444;
-  background: #fef2f2;
-}
-
-.notification-item.critical {
-  border-left: 4px solid #dc2626;
-  background: #fee2e2;
-  animation: pulseGlow 2s ease-in-out infinite;
-}
-
-@keyframes pulseGlow {
-  0%, 100% { box-shadow: none; }
-  50% { box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.2); }
-}
-
-.notification-item.unread {
-  background: #f0fdf4;
-}
-
-.notification-item.unread.urgent {
-  background: #fef2f2;
-}
-
-.notification-item.unread.critical {
-  background: #fee2e2;
-}
-
-.notification-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.unread-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #22c55e;
-  flex-shrink: 0;
-}
-
-/* Notification tabs */
-.notification-tabs {
-  display: flex;
-  border-bottom: 1px solid #e5e7eb;
-  background: #f9fafb;
-}
-
-.notif-tab {
-  flex: 1;
-  padding: 10px 16px;
-  border: none;
-  background: transparent;
-  font-size: 13px;
-  font-weight: 600;
-  color: #6b7280;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: all 0.2s;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.notif-tab:hover {
-  color: #166534;
-  background: #f0fdf4;
-}
-
-.notif-tab.active {
-  color: #166534;
-  border-bottom-color: #166534;
-  background: white;
-}
-
-.tab-badge {
-  font-size: 10px;
-  font-weight: 700;
-  background: #ef4444;
-  color: white;
-  padding: 1px 6px;
-  border-radius: 10px;
-  min-width: 18px;
-  text-align: center;
-  line-height: 1.6;
-}
-
-.notifications-header-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.mark-read-btn {
-  padding: 4px 12px;
-  background: transparent;
-  border: none;
-  color: #3b82f6;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: background 0.2s;
-}
-
-.mark-read-btn:hover {
-  background: #eff6ff;
-}
-
-.empty-icon {
-  display: block;
-  font-size: 32px;
-  margin-bottom: 8px;
-}
-
-.notification-icon {
-  font-size: 24px;
-  flex-shrink: 0;
-}
-
-.notification-content {
-  flex: 1;
-}
-
-.notification-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #111827;
-  margin-bottom: 4px;
-}
-
-.notification-message {
-  font-size: 13px;
-  color: #6b7280;
-  margin-bottom: 6px;
-  line-height: 1.4;
-}
-
-.notification-time {
-  font-size: 11px;
-  color: #9ca3af;
-}
-
-.no-notifications {
-  padding: 40px 20px;
-  text-align: center;
-  color: #6b7280;
-  font-size: 14px;
-}
-
 .user-controls {
   display: flex;
   align-items: center;
@@ -1218,13 +909,334 @@ onMounted(() => {
     font-size: 16px;
   }
 
-  .notifications-dropdown {
-    width: 320px;
-    right: -20px;
-  }
-
   .profile-info {
     display: none;
+  }
+}
+</style>
+
+<style>
+/* Notifications Modal - unscoped because it's teleported to body */
+.notifications-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+.notifications-modal {
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  width: 90%;
+  max-width: 420px;
+  max-height: 80vh;
+  overflow: hidden;
+  animation: slideUp 0.3s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.notifications-modal .notifications-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+  flex-shrink: 0;
+}
+
+.notifications-modal .notifications-header h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+}
+
+.notifications-modal .notifications-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notifications-modal .mark-read-btn {
+  padding: 4px 12px;
+  background: transparent;
+  border: none;
+  color: #3b82f6;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.2s;
+}
+
+.notifications-modal .mark-read-btn:hover {
+  background: #eff6ff;
+}
+
+.notifications-modal .modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s;
+}
+
+.notifications-modal .modal-close:hover {
+  color: #1f2937;
+}
+
+.notifications-modal .notifications-list {
+  overflow-y: auto;
+  flex: 1;
+}
+
+.notifications-modal .notification-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f3f4f6;
+  transition: background 0.2s;
+  cursor: pointer;
+  position: relative;
+}
+
+.notifications-modal .notification-item:hover {
+  background: #f9fafb;
+}
+
+.notifications-modal .notification-item.unread {
+  background: #f0fdf4;
+  font-weight: 500;
+}
+
+.notifications-modal .notification-item.unread:hover {
+  background: #e7f9f0;
+}
+
+.notifications-modal .unread-indicator {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  flex-shrink: 0;
+}
+
+.notifications-modal .notification-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+  min-width: 20px;
+}
+
+.notifications-modal .notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.notifications-modal .notification-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 2px;
+  line-height: 1.3;
+}
+
+.notifications-modal .notification-message {
+  font-size: 13px;
+  color: #6b7280;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.notifications-modal .notification-date {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 4px;
+  font-weight: 500;
+}
+
+.notifications-modal .no-notifications {
+  padding: 40px 20px;
+  text-align: center;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.notifications-modal .empty-icon {
+  display: block;
+  font-size: 32px;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 480px) {
+  .notifications-modal {
+    width: 95%;
+    max-width: none;
+  }
+}
+
+/* Logout Confirmation Modal - unscoped because it's teleported to body */
+.logout-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+.logout-modal {
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  width: 90%;
+  max-width: 400px;
+  overflow: hidden;
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.logout-modal .modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.logout-modal .modal-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.logout-modal .modal-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  color: #6b7280;
+  cursor: pointer;
+  padding: 0;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s;
+}
+
+.logout-modal .modal-close:hover {
+  color: #1f2937;
+}
+
+.logout-modal .modal-body {
+  padding: 20px;
+}
+
+.logout-modal .modal-body p {
+  margin: 0;
+  font-size: 15px;
+  color: #4b5563;
+  line-height: 1.6;
+}
+
+.logout-modal .modal-footer {
+  padding: 16px 20px;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  background: #f9fafb;
+}
+
+.logout-modal .btn-cancel,
+.logout-modal .btn-logout {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  font-weight: 500;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.logout-modal .btn-cancel {
+  background: #e5e7eb;
+  color: #1f2937;
+}
+
+.logout-modal .btn-cancel:hover {
+  background: #d1d5db;
+}
+
+.logout-modal .btn-logout {
+  background: #ef4444;
+  color: white;
+}
+
+.logout-modal .btn-logout:hover {
+  background: #dc2626;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+}
+
+@media (max-width: 480px) {
+  .logout-modal {
+    width: 95%;
+    max-width: none;
+  }
+
+  .logout-modal .modal-header {
+    padding: 16px;
+  }
+
+  .logout-modal .modal-body {
+    padding: 16px;
+  }
+
+  .logout-modal .modal-footer {
+    padding: 12px 16px;
+    flex-direction: column-reverse;
+  }
+
+  .logout-modal .btn-cancel,
+  .logout-modal .btn-logout {
+    width: 100%;
   }
 }
 </style>

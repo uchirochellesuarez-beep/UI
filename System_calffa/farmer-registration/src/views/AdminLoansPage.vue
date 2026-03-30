@@ -1,8 +1,8 @@
 <template>
   <div class="page-container">
     <div class="page-header">
-      <h1 class="page-title">💰 Loan Management</h1>
-      <p class="page-subtitle">Review and manage farmer loan applications</p>
+      <h1 class="page-title">{{ pageTitle }}</h1>
+      <p class="page-subtitle">{{ pageSubtitle }}</p>
     </div>
 
     <!-- Loan Statistics -->
@@ -26,6 +26,13 @@
         <div class="stat-content">
           <div class="stat-value">{{ stats.active }}</div>
           <div class="stat-label">Partial Paid</div>
+        </div>
+      </div>
+      <div class="stat-card" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%); color: white;">
+        <div class="stat-icon">⚠️</div>
+        <div class="stat-content">
+          <div class="stat-value">{{ stats.overdue }}</div>
+          <div class="stat-label">Overdue Loans</div>
         </div>
       </div>
       <div class="stat-card paid">
@@ -72,6 +79,13 @@
         Partial Paid ({{ stats.active }})
       </button>
       <button
+        :class="['tab', { active: activeTab === 'overdue' }]"
+        @click="activeTab = 'overdue'"
+        style="color: #d32f2f; font-weight: bold;"
+      >
+        ⚠️ Overdue ({{ stats.overdue }})
+      </button>
+      <button
         :class="['tab', { active: activeTab === 'paid' }]"
         @click="activeTab = 'paid'"
       >
@@ -100,6 +114,7 @@
               <th>Farmer Name</th>
               <th>Amount</th>
               <th>Purpose</th>
+              <th>Payer Status</th>
               <th>Application Date</th>
               <th>Approved Date</th>
               <th>Last Payment Date</th>
@@ -110,10 +125,10 @@
           </thead>
           <tbody>
             <tr v-if="loading">
-              <td colspan="9" class="loading-cell">Loading loans...</td>
+              <td colspan="10" class="loading-cell">Loading loans...</td>
             </tr>
             <tr v-else-if="filteredLoans.length === 0">
-              <td colspan="9" class="empty-cell">No loans found</td>
+              <td colspan="10" class="empty-cell">No loans found</td>
             </tr>
             <tr v-else v-for="loan in filteredLoans" :key="loan.id" :data-loan-id="loan.id" :class="{ 'notification-highlight-row': highlightedLoanId == loan.id }">
               <td>{{ loan.full_name }}</td>
@@ -121,6 +136,27 @@
                 ₱{{ (loan.status === 'active' ? (loan.remaining_balance || 0) : loan.loan_amount).toLocaleString() }}
               </td>
               <td>{{ formatPurpose(loan.loan_purpose) }}</td>
+              <td>
+                <div v-if="getPayerAssessment(loan.farmer_id)" class="payer-cell">
+                  <div :class="['payer-badge', getPayerAssessment(loan.farmer_id).assessment.riskLevel.toLowerCase()]">
+                    <span class="payer-icon">{{ getPayerAssessmentIcon(getPayerAssessment(loan.farmer_id).assessment.classification) }}</span>
+                    <span class="payer-text">{{ formatPayerStatus(getPayerAssessment(loan.farmer_id).assessment.classification) }}</span>
+                  </div>
+                  <div class="payer-reason">
+                    <span class="credit-score">Credit Score: <strong>{{ getPayerAssessment(loan.farmer_id).assessment.creditScore }}/100</strong></span>
+                    <div class="score-factors">
+                      <span title="Payment History (40% weight)">📋 {{ getPayerAssessment(loan.farmer_id).scoreComponents.paymentHistoryScore }}%</span>
+                      <span title="Default History (30% weight)">🛡️ {{ getPayerAssessment(loan.farmer_id).scoreComponents.defaultHistoryScore }}%</span>
+                      <span title="Loan Volume (15% weight)">📊 {{ getPayerAssessment(loan.farmer_id).scoreComponents.loanVolumeScore }}%</span>
+                      <span title="Activity Recency (15% weight)">🕐 {{ getPayerAssessment(loan.farmer_id).scoreComponents.activityRecencyScore }}%</span>
+                    </div>
+                    <span class="payer-desc">{{ getPayerAssessment(loan.farmer_id).assessment.description }}</span>
+                  </div>
+                </div>
+                <div v-else class="payer-badge loading">
+                  <span>⏳ Loading...</span>
+                </div>
+              </td>
               <td>{{ formatDate(loan.application_date) }}</td>
               <td>{{ formatDate(loan.approval_date) }}</td>
               <td>{{ formatDate(loan.last_payment_date) }}</td>
@@ -149,10 +185,19 @@
                     ✗ Reject
                   </button>
                   <button
-                    v-if="loan.status === 'approved' || loan.status === 'active'"
+                    v-if="(loan.status === 'approved' || loan.status === 'active') && canRecordPayment(loan)"
                     @click="openPaymentModal(loan)"
                     class="btn btn-payment"
                     title="Record Payment"
+                  >
+                    💵 Record Payment
+                  </button>
+                  <button
+                    v-else-if="loan.status === 'approved' || loan.status === 'active'"
+                    class="btn btn-payment"
+                    style="opacity: 0.5; cursor: not-allowed;"
+                    :title="`You cannot record payments for ${loan.applicant_role === 'treasurer' ? 'Treasurer' : loan.applicant_role === 'president' ? 'President' : 'this'} loans`"
+                    disabled
                   >
                     💵 Record Payment
                   </button>
@@ -327,6 +372,21 @@
               <label>Remaining Balance</label>
               <p class="amount">₱{{ selectedLoan.remaining_balance.toLocaleString() }}</p>
             </div>
+            <div class="detail-item" v-if="selectedLoan.status === 'overdue' && selectedLoan.penalty_amount > 0" style="background-color: #fff3cd; padding: 10px; border-radius: 4px;">
+              <label style="color: #856404;">⚠️ Overdue Penalty</label>
+              <p style="color: #856404;">
+                <strong>Penalty Amount:</strong> ₱{{ parseFloat(selectedLoan.penalty_amount).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}
+              </p>
+              <p style="color: #856404;">
+                <strong>Days Overdue:</strong> {{ selectedLoan.days_overdue }} days ({{ selectedLoan.penalty_periods }} penalty periods)
+              </p>
+              <p style="color: #856404;">
+                <strong>Total with Penalty:</strong> ₱{{ parseFloat(selectedLoan.total_with_penalty).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}
+              </p>
+              <p style="color: #856404; font-size: 0.85em; margin-top: 5px;">
+                <em>2% penalty per 6-month period overdue</em>
+              </p>
+            </div>
             <div class="detail-item" v-if="selectedLoan.total_paid">
               <label>Total Paid</label>
               <p class="amount">₱{{ selectedLoan.total_paid.toLocaleString() }}</p>
@@ -479,7 +539,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 
@@ -497,6 +557,13 @@ const showDetailsModal = ref(false)
 const showPaymentModal = ref(false)
 const selectedLoan = ref({})
 const loanPayments = ref([])
+const farmerAssessments = ref({}) // Store ML assessments by farmer ID
+
+// System time change detection
+const lastKnownTime = ref(Date.now())
+const timeChangeCheckInterval = ref(null)
+const TIME_CHECK_INTERVAL = 15000 // Check every 15 seconds
+const TIME_DRIFT_THRESHOLD = 5000 // 5 second threshold for detecting actual time change
 
 const loanReceiptNumbers = computed(() => {
   if (loanPayments.value.length === 0) return ''
@@ -528,6 +595,7 @@ const stats = computed(() => {
     pending: loans.value.filter(l => l.status === 'pending').length,
     approved: loans.value.filter(l => l.status === 'approved').length,
     active: loans.value.filter(l => l.status === 'active').length,
+    overdue: loans.value.filter(l => l.status === 'overdue').length,
     paid: loans.value.filter(l => l.status === 'paid').length,
     rejected: loans.value.filter(l => l.status === 'rejected').length,
     totalAmount: loans.value.reduce((sum, l) => {
@@ -537,6 +605,9 @@ const stats = computed(() => {
       } else if (l.status === 'active') {
         // For partial paid loans, include only remaining balance
         return sum + parseFloat(l.remaining_balance || 0)
+      } else if (l.status === 'overdue') {
+        // For overdue loans, include remaining balance + penalty
+        return sum + parseFloat(l.total_with_penalty || l.remaining_balance || 0)
       } else if (l.status === 'paid') {
         // For full paid loans, include full loan amount (historical)
         return sum + parseFloat(l.loan_amount || 0)
@@ -551,6 +622,53 @@ const filteredLoans = computed(() => {
     return loans.value
   }
   return loans.value.filter(loan => loan.status === activeTab.value)
+})
+
+const pageTitle = computed(() => {
+  const userRole = authStore.currentUser?.role;
+  if (userRole === 'president') {
+    return '💰 Treasurer Loan Approvals';
+  }
+  return '💰 Loan Management';
+})
+
+const pageSubtitle = computed(() => {
+  const userRole = authStore.currentUser?.role;
+  if (userRole === 'president') {
+    return 'Review and approve treasurer loan applications';
+  } else if (userRole === 'treasurer') {
+    return 'Manage your officer loan applications';
+  }
+  return 'Review and manage farmer and officer loan applications';
+})
+
+const canRecordPayment = computed(() => {
+  return (loan) => {
+    const userRole = authStore.currentUser?.role;
+    const userId = authStore.currentUser?.id;
+    const isOfficerLoan = ['treasurer', 'president'].includes(loan.applicant_role);
+    
+    // Admin can always record payments
+    if (userRole === 'admin') return true;
+    
+    // Officer loans require cross-approval for payment recording
+    if (isOfficerLoan) {
+      // Officers cannot record payments on their own loans
+      if (userId === loan.farmer_id) return false;
+      
+      // Treasurer loans can only be recorded by President
+      if (loan.applicant_role === 'treasurer' && userRole === 'president') return true;
+      
+      // President loans can only be recorded by Treasurer
+      if (loan.applicant_role === 'president' && userRole === 'treasurer') return true;
+      
+      return false;
+    }
+    
+    // Farmer loans can be recorded by treasurer, operation_manager, business_manager, president
+    const allowedRoles = ['treasurer', 'operation_manager', 'business_manager', 'president'];
+    return allowedRoles.includes(userRole);
+  };
 })
 
 const minDueDate = computed(() => {
@@ -569,16 +687,113 @@ async function fetchLoans() {
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
-    const response = await fetch('/api/loans', { headers })
+    const deviceDate = new Date();
+    const deviceDateStr = deviceDate.getFullYear() + '-' + String(deviceDate.getMonth() + 1).padStart(2, '0') + '-' + String(deviceDate.getDate()).padStart(2, '0');
+    const response = await fetch(`/api/loans?deviceDate=${deviceDateStr}`, { headers })
     const data = await response.json()
     if (data.success) {
-      loans.value = data.loans
+      // Filter loans based on user role
+      const userRole = authStore.currentUser?.role;
+      const userId = authStore.currentUser?.id;
+      
+      if (userRole === 'president') {
+        // President sees:
+        // - All non-officer loans (farmers, operators, etc.)
+        // - All treasurer loans (for cross-approval)
+        // - Their own president loans
+        loans.value = data.loans.filter(loan => 
+          !['president', 'treasurer'].includes(loan.applicant_role) ||  // All non-officer loans
+          loan.applicant_role === 'treasurer' ||  // Treasurer loans for cross-approval
+          (loan.applicant_role === 'president' && loan.farmer_id === userId)  // Their own president loans
+        );
+      } else if (userRole === 'treasurer') {
+        // Treasurer sees:
+        // - All non-officer loans (farmers, operators, etc.)
+        // - All president loans (for cross-approval reference)
+        // - Their own treasurer loans
+        // - But NOT other treasurers' loans
+        loans.value = data.loans.filter(loan => 
+          !['president', 'treasurer'].includes(loan.applicant_role) ||  // All non-officer loans
+          loan.applicant_role === 'president' ||  // President loans for cross-reference
+          (loan.applicant_role === 'treasurer' && loan.farmer_id === userId)  // Only their own treasurer loans
+        );
+      } else {
+        // Admin sees all loans
+        loans.value = data.loans;
+      }
+      
+      // Fetch ML assessments for all unique farmers in the loans
+      await fetchFarmerAssessments();
     }
   } catch (error) {
     console.error('Error fetching loans:', error)
     alert('Failed to fetch loans')
   } finally {
     loading.value = false
+  }
+}
+
+async function fetchFarmerAssessments() {
+  try {
+    const uniqueFarmerIds = [...new Set(loans.value.map(l => l.farmer_id))];
+    
+    for (const farmerId of uniqueFarmerIds) {
+      try {
+        const token = authStore.token;
+        const headers = {
+          'Content-Type': 'application/json'
+        };
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+        
+        const response = await fetch(`/api/ml-assessments/farmer/${farmerId}`, { headers });
+        const data = await response.json();
+        
+        if (data.success) {
+          farmerAssessments.value[farmerId] = data.data;
+        }
+      } catch (error) {
+        console.error(`Error fetching assessment for farmer ${farmerId}:`, error);
+        // Continue with next farmer if one fails
+      }
+    }
+  } catch (error) {
+    console.error('Error fetching farmer assessments:', error);
+  }
+}
+
+function getPayerAssessment(farmerId) {
+  return farmerAssessments.value[farmerId] || null;
+}
+
+function getPayerAssessmentIcon(classification) {
+  switch (classification) {
+    case 'GOOD_PAYER':
+      return '🟢';
+    case 'AVERAGE_PAYER':
+      return '🟡';
+    case 'HIGH_RISK_PAYER':
+      return '🔴';
+    case 'NEW_BORROWER':
+      return '🔵';
+    default:
+      return '⭕';
+  }
+}
+
+function formatPayerStatus(classification) {
+  switch (classification) {
+    case 'GOOD_PAYER':
+      return 'Good Payer';
+    case 'AVERAGE_PAYER':
+      return 'Average Payer';
+    case 'HIGH_RISK_PAYER':
+      return 'High Risk';
+    case 'NEW_BORROWER':
+      return 'New Borrower';
+    default:
+      return 'Unknown';
   }
 }
 
@@ -605,7 +820,7 @@ async function viewLoanDetails(loan) {
   
   // Fetch payment history for this loan
   try {
-    const response = await fetch(`/api/loans/${loan.id}`, {
+    const response = await fetch(`/api/loans/${loan.id}?deviceDate=${new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0')}`, {
       headers: {
         'Authorization': `Bearer ${authStore.token}`
       }
@@ -702,6 +917,14 @@ async function approveLoan() {
 async function rejectLoan() {
   processing.value = true
   try {
+    const adminId = authStore.currentUser?.id || authStore.userId
+    
+    if (!adminId) {
+      alert('User not authenticated properly')
+      processing.value = false
+      return
+    }
+
     const response = await fetch(`/api/loans/${selectedLoan.value.id}/reject`, {
       method: 'PUT',
       headers: {
@@ -709,6 +932,7 @@ async function rejectLoan() {
         'Authorization': `Bearer ${authStore.token}`
       },
       body: JSON.stringify({
+        rejected_by: adminId,
         rejection_reason: rejectionForm.value.reason
       })
     })
@@ -720,11 +944,11 @@ async function rejectLoan() {
       closeModals()
       await fetchLoans()
     } else {
-      alert('Failed to reject loan: ' + data.message)
+      alert('Failed to reject loan: ' + (data.error || data.message))
     }
   } catch (error) {
     console.error('Error rejecting loan:', error)
-    alert('Failed to reject loan')
+    alert('Failed to reject loan: ' + error.message)
   } finally {
     processing.value = false
   }
@@ -810,8 +1034,40 @@ function formatPurpose(purpose) {
   return purposes[purpose] || purpose
 }
 
+// Function to detect system time/date changes and refresh loan statuses
+function startTimeChangeDetection() {
+  timeChangeCheckInterval.value = setInterval(() => {
+    const currentTime = Date.now()
+    const timeDifference = currentTime - lastKnownTime.value
+    
+    // If time has jumped forward or backward abnormally (beyond drift threshold)
+    // This detects system date/time changes
+    if (Math.abs(timeDifference - TIME_CHECK_INTERVAL) > TIME_DRIFT_THRESHOLD) {
+      console.log(`⏰ System time change detected! Difference: ${timeDifference}ms (threshold: ${TIME_DRIFT_THRESHOLD}ms)`);
+      console.log(`Last known: ${new Date(lastKnownTime.value).toLocaleString()}, Current: ${new Date(currentTime).toLocaleString()}`);
+      
+      // Refresh loans to recalculate overdue status
+      fetchLoans();
+    }
+    
+    lastKnownTime.value = currentTime;
+  }, TIME_CHECK_INTERVAL);
+}
+
+// Function to stop time change detection
+function stopTimeChangeDetection() {
+  if (timeChangeCheckInterval.value) {
+    clearInterval(timeChangeCheckInterval.value);
+    timeChangeCheckInterval.value = null;
+    console.log('⏰ Time change detection stopped');
+  }
+}
+
 onMounted(async () => {
   await fetchLoans()
+
+  // Start detecting system time/date changes
+  startTimeChangeDetection()
 
   // Handle notification highlight
   if (route.query.highlight && route.query.type === 'loan') {
@@ -830,6 +1086,11 @@ onMounted(async () => {
       setTimeout(() => { highlightedLoanId.value = null }, 6000)
     }, 300)
   }
+})
+
+onUnmounted(() => {
+  // Stop detecting time changes when component is unmounted
+  stopTimeChangeDetection()
 })
 </script>
 
@@ -1423,5 +1684,92 @@ onMounted(async () => {
   .action-buttons .btn {
     width: 100%;
   }
+}
+
+/* Payer Status Badge */
+.payer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  border-radius: 20px;
+  font-weight: 600;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.payer-badge.low {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+.payer-badge.medium {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.payer-badge.high {
+  background: #fee2e2;
+  color: #7f1d1d;
+  border: 1px solid #fca5a5;
+}
+
+.payer-badge.loading {
+  background: #e0e7ff;
+  color: #3730a3;
+  border: 1px solid #a5b4fc;
+}
+
+.payer-badge.unknown {
+  background: #dbeafe;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+
+.payer-icon {
+  font-size: 1.1rem;
+}
+
+.payer-text {
+  letter-spacing: 0.5px;
+}
+
+.payer-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.payer-reason {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  color: #555;
+  line-height: 1.3;
+}
+
+.credit-score {
+  color: #374151;
+}
+
+.score-factors {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.7rem;
+  color: #6b7280;
+}
+
+.score-factors span {
+  cursor: help;
+}
+
+.payer-desc {
+  font-style: italic;
+  color: #6b7280;
+  font-size: 0.7rem;
 }
 </style>

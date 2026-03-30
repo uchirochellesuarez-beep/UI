@@ -3,7 +3,10 @@ import { createRouter, createWebHistory } from 'vue-router'
 import FarmerSignup from '../views/FarmerSignup.vue'
 import AdminDashboard from '../views/AdminDashboard.vue'
 import Login from '../views/Login.vue'
+import GoogleRegistration from '../views/GoogleRegistration.vue'
+import BarangayNoticePage from '../views/BarangayNoticePage.vue'
 import FarmerTablePage from '../views/FarmerTablePage.vue'
+import MembersSummaryPage from '../views/MembersSummaryPage.vue'
 import { useAuthStore } from '../stores/authStore'
 
 import AuthenticatedLayout from '../layouts/AuthenticatedLayout.vue'
@@ -12,6 +15,8 @@ const routes = [
   { path: '/', redirect: '/login' },
   { path: '/signup', component: FarmerSignup },
   { path: '/login', component: Login, meta: { requiresGuest: true } },
+  { path: '/google-registration', component: GoogleRegistration, meta: { requiresGuest: true } },
+  { path: '/barangay-notice', component: BarangayNoticePage, meta: { requiresAuth: true } },
 
   { 
     path: '/', 
@@ -28,16 +33,22 @@ const routes = [
       // Community Routes
       { path: 'loan', component: () => import('../views/LoanPage.vue') },
       { path: 'admin-loans', component: () => import('../views/AdminLoansPage.vue'), meta: { requiresLoanManagement: true } },
+      { path: 'officer-loans', component: () => import('../views/OfficerLoansPage.vue'), meta: { requiresOfficerLoan: true } },
+      { path: 'loan-ai-assessment', name: 'LoanAIAssessment', component: () => import('../views/LoanAIAssessmentPage.vue'), meta: { requiresLoanManagement: true } },
       
       // Farmer Income Routes
       { path: 'farmer-income', component: () => import('../views/FarmerIncomePage.vue'), meta: { requiresFarmer: true } },
+      { path: 'farmer-income-hub', component: () => import('../views/FarmerIncomeHubPage.vue'), meta: { requiresFarmingAccess: true } },
+      { path: 'president-income-verify', component: () => import('../views/PresidentFarmerIncomePage.vue'), meta: { requiresPresident: true } },
       { path: 'officer-farmer-income', component: () => import('../views/OfficerFarmerIncomePage.vue'), meta: { requiresOfficer: true } },
+      { path: 'agriculturist-income-review', component: () => import('../views/AgriculturistIncomeReviewPage.vue'), meta: { requiresAgriculturist: true } },
       
       // Machinery Routes
       { path: 'machinery-management', component: () => import('../views/MachineryManagementPage.vue'), meta: { requiresMachinery: true } },
       { path: 'machinery-booking', component: () => import('../views/MachineryBookingPage.vue'), meta: { requiresFarmer: true } },
       { path: 'machinery-approval', component: () => import('../views/MachineryApprovalPage.vue'), meta: { requiresOperator: true } },
       { path: 'machinery-financial', component: () => import('../views/MachineryFinancialPage.vue'), meta: { requiresFinancial: true } },
+      { path: 'blockchain-verification', component: () => import('../views/BlockchainVerificationPage.vue'), meta: { requiresBlockchainAudit: true } },
       
       // Insights Routes
       { path: 'news', component: () => import('../views/NewsPage.vue') },
@@ -46,6 +57,7 @@ const routes = [
       
       // Members Route (accessible to all)
       { path: 'farmers-table', component: FarmerTablePage },
+      { path: 'members-summary', component: MembersSummaryPage, meta: { requiresFarmingAccess: true } },
       
       // Barangays Route
       { path: 'barangays', component: () => import('../views/BarangaysPage.vue') },
@@ -53,6 +65,7 @@ const routes = [
       // Admin-Only Routes
       { path: 'system-activity', component: () => import('../views/SystemActivityPage.vue'), meta: { requiresAdmin: true } },
       { path: 'financial-overview', component: () => import('../views/FinancialOverviewPage.vue'), meta: { requiresFinancial: true } },
+      { path: 'share-capital', component: () => import('../views/ShareCapitalPage.vue') },
       { path: 'notification-center', component: () => import('../views/NotificationCenterPage.vue'), meta: { requiresAdmin: true } },
       { path: 'audit-logs', component: () => import('../views/AuditLogs.vue'), meta: { requiresAdmin: true } },
       { path: 'settings', component: () => import('../views/Settings.vue') }
@@ -76,6 +89,18 @@ router.beforeEach((to, from, next) => {
   const requiresAuth = to.meta.requiresAuth || (to.matched.some(record => record.meta.requiresAuth))
   if (requiresAuth && !isLoggedIn) {
     next('/login')
+    return
+  }
+
+  // Non-members can only access machinery booking page
+  // Redirect them automatically if they try to access other routes
+  const membershipStatus = authStore.currentUser?.membership_status
+  const isNonMember = membershipStatus === 'non-member'
+  const isMachineryBookingRoute = to.path === '/machinery-booking'
+  
+  if (isLoggedIn && isNonMember && !isMachineryBookingRoute) {
+    // Non-members can only access machinery booking, redirect them
+    next('/machinery-booking')
     return
   }
 
@@ -104,10 +129,17 @@ router.beforeEach((to, from, next) => {
     return
   }
 
-  // Check if route requires loan management access (admin, treasurer)
+  const requiresBlockchainAudit = to.meta.requiresBlockchainAudit || (to.matched.some(record => record.meta.requiresBlockchainAudit))
+  if (requiresBlockchainAudit && !['admin', 'president', 'treasurer', 'auditor'].includes(userRole)) {
+    alert('Access denied. Only Admin, President, Treasurer, and Auditor can access blockchain verification.')
+    next('/dashboard')
+    return
+  }
+
+  // Check if route requires loan management access (admin, treasurer, president)
   const requiresLoanManagement = to.meta.requiresLoanManagement || (to.matched.some(record => record.meta.requiresLoanManagement))
-  if (requiresLoanManagement && !['admin', 'treasurer'].includes(userRole)) {
-    alert('Access denied. Only Admin and Treasurer can access loan management.')
+  if (requiresLoanManagement && !['admin', 'treasurer', 'president'].includes(userRole)) {
+    alert('Access denied. Only Admin, Treasurer, and President can access loan management.')
     next('/dashboard')
     return
   }
@@ -128,6 +160,14 @@ router.beforeEach((to, from, next) => {
     return
   }
 
+  // Check if route requires officer loan access
+  const requiresOfficerLoan = to.meta.requiresOfficerLoan || (to.matched.some(record => record.meta.requiresOfficerLoan))
+  if (requiresOfficerLoan && !['president', 'treasurer', 'operation_manager', 'business_manager', 'operator', 'admin'].includes(userRole)) {
+    alert('Access denied. Officers can access this page.')
+    next('/dashboard')
+    return
+  }
+
   // Check if route requires president role
   const requiresPresident = to.meta.requiresPresident || (to.matched.some(record => record.meta.requiresPresident))
   if (requiresPresident && userRole !== 'president') {
@@ -138,8 +178,24 @@ router.beforeEach((to, from, next) => {
 
   // Check if route requires farmer role
   const requiresFarmer = to.meta.requiresFarmer || (to.matched.some(record => record.meta.requiresFarmer))
-  if (requiresFarmer && userRole !== 'farmer' && userRole !== 'admin') {
-    alert('Access denied. Farmer privileges required.')
+  if (requiresFarmer && !['farmer', 'president', 'treasurer', 'auditor', 'admin'].includes(userRole)) {
+    alert('Access denied. Farmer or Officer privileges required.')
+    next('/dashboard')
+    return
+  }
+
+  // Check if route requires agriculturist role
+  const requiresAgriculturist = to.meta.requiresAgriculturist || (to.matched.some(record => record.meta.requiresAgriculturist))
+  if (requiresAgriculturist && userRole !== 'agriculturist') {
+    alert('Access denied. Agriculturist privileges required.')
+    next('/dashboard')
+    return
+  }
+
+  // Check if route requires farming access (president, officers, or agriculturist)
+  const requiresFarmingAccess = to.meta.requiresFarmingAccess || (to.matched.some(record => record.meta.requiresFarmingAccess))
+  if (requiresFarmingAccess && !['president', 'treasurer', 'auditor', 'agriculturist', 'admin'].includes(userRole)) {
+    alert('Access denied. Officer or Agriculturist privileges required.')
     next('/dashboard')
     return
   }

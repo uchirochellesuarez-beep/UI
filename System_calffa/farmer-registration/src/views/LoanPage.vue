@@ -139,6 +139,12 @@
           >
             Completed ({{ completedLoans.length }})
           </button>
+          <button
+            :class="['tab', { active: activeTab === 'overdue' }]"
+            @click="activeTab = 'overdue'"
+          >
+            Overdue ({{ overdueLoans.length }})
+          </button>
         </div>
 
         <!-- Tab Content -->
@@ -254,6 +260,52 @@
             </div>
           </div>
 
+          <!-- Overdue Loans -->
+          <div v-if="activeTab === 'overdue'">
+            <div v-if="overdueLoans.length === 0" class="empty-state">
+              <p>✅ No overdue loans</p>
+            </div>
+            <div v-else class="loans-list">
+              <div
+                v-for="loan in overdueLoans"
+                :key="loan.id"
+                class="loan-card warning"
+                :class="{ highlight: highlightedLoanId === loan.id }"
+                :data-loan-id="loan.id"
+                @click="viewLoanDetails(loan)"
+              >
+                <div class="loan-header">
+                  <div class="loan-badge">⚠️ OVERDUE</div>
+                  <div class="loan-type">{{ loan.loan_type }}</div>
+                  <div class="loan-amount">₱{{ loan.loan_amount?.toLocaleString() }}</div>
+                </div>
+                <div class="loan-details">
+                  <div class="detail-row">
+                    <span class="label">Due Date:</span>
+                    <span class="value">{{ loan.due_date }}</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="label">Days Overdue:</span>
+                    <span v-if="loan.days_overdue" class="value warning-text">{{ loan.days_overdue }} days</span>
+                  </div>
+                  <div class="detail-row">
+                    <span class="label">Remaining Balance:</span>
+                    <span class="value">₱{{ loan.remaining_balance?.toLocaleString() }}</span>
+                  </div>
+                  <div v-if="loan.penalty_amount > 0" class="detail-row penalty-row">
+                    <span class="label">💰 Penalty (1%):</span>
+                    <span class="value penalty-amount">₱{{ parseFloat(loan.penalty_amount).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}</span>
+                  </div>
+                  <div v-if="loan.penalty_amount > 0" class="detail-row total-row">
+                    <span class="label"><strong>Total Due with Penalty:</strong></span>
+                    <span class="value total-amount"><strong>₱{{ parseFloat(loan.total_with_penalty).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}</strong></span>
+                  </div>
+                </div>
+                <button class="view-btn warning-btn" @click.stop="viewLoanDetails(loan)">View & Pay</button>
+              </div>
+            </div>
+          </div>
+
           <!-- Completed Loans -->
           <div v-if="activeTab === 'completed'">
             <div v-if="completedLoans.length === 0" class="empty-state">
@@ -364,6 +416,18 @@
               <label>Total Paid</label>
               <p class="amount">₱{{ selectedLoan.total_paid?.toLocaleString() }}</p>
             </div>
+            <div class="detail-item" v-if="selectedLoan.status === 'overdue' && selectedLoan.penalty_amount > 0" style="background-color: #fff3cd; padding: 10px; border-radius: 4px;">
+              <label style="color: #856404;">⚠️ Overdue Penalty</label>
+              <p style="color: #856404;">
+                <strong>Penalty Amount:</strong> ₱{{ parseFloat(selectedLoan.penalty_amount).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}
+              </p>
+              <p style="color: #856404;">
+                <strong>Days Overdue:</strong> {{ selectedLoan.days_overdue }} days
+              </p>
+              <p style="color: #856404; font-size: 0.9em;">
+                <strong>Total with Penalty:</strong> ₱{{ parseFloat(selectedLoan.total_with_penalty || selectedLoan.remaining_balance).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}) }}
+              </p>
+            </div>
             <div class="detail-item full-width" v-if="selectedLoan.remarks">
               <label>Remarks</label>
               <p>{{ selectedLoan.remarks }}</p>
@@ -465,7 +529,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
 
@@ -544,6 +608,10 @@ const completedLoans = computed(() =>
   allLoans.value.filter(loan => loan.status === 'paid')
 )
 
+const overdueLoans = computed(() => 
+  allLoans.value.filter(loan => loan.status === 'overdue')
+)
+
 onMounted(async () => {
   await loadLoans()
   checkEligibility()
@@ -589,6 +657,12 @@ const checkEligibility = async () => {
   }
 }
 
+// Helper to get device date string for API calls
+const getDeviceDate = () => {
+  const d = new Date()
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+}
+
 const loadLoans = async () => {
   loading.value = true
   try {
@@ -598,7 +672,7 @@ const loadLoans = async () => {
       return
     }
 
-    const response = await fetch(`http://localhost:3000/api/loans?farmer_id=${farmerId}`)
+    const response = await fetch(`http://localhost:3000/api/loans?farmer_id=${farmerId}&deviceDate=${getDeviceDate()}`)
     if (response.ok) {
       const data = await response.json()
       allLoans.value = data.loans || []
@@ -692,19 +766,22 @@ const viewLoanDetails = async (loan) => {
   loanPayments.value = []
   showDetailsModal.value = true
 
-  // Fetch payment history for this loan
+  // Fetch updated loan details including penalties
   try {
-    const response = await fetch(`/api/loans/${loan.id}`, {
+    const response = await fetch(`/api/loans/${loan.id}?deviceDate=${getDeviceDate()}`, {
       headers: {
         'Authorization': `Bearer ${authStore.token}`
       }
     })
     const data = await response.json()
-    if (data.success && data.payments) {
-      loanPayments.value = data.payments
+    if (data.success) {
+      // Update selectedLoan with fresh data including penalties
+      selectedLoan.value = data.loan
+      loanPayments.value = data.payments || []
+      console.log('✅ Loan details updated with penalty info:', { penalty_amount: data.loan.penalty_amount, days_overdue: data.loan.days_overdue })
     }
   } catch (error) {
-    console.error('Error fetching loan payments:', error)
+    console.error('Error fetching loan details:', error)
   }
 }
 
@@ -712,6 +789,36 @@ const closeModal = () => {
   showDetailsModal.value = false
   selectedLoan.value = {}
 }
+
+// Auto-refresh loan details every 5 seconds when modal is open to show updated penalties
+let autoRefreshInterval = null
+watch(showDetailsModal, (isOpen) => {
+  if (isOpen && selectedLoan.value.id) {
+    // Start auto-refresh
+    autoRefreshInterval = setInterval(async () => {
+      try {
+        const response = await fetch(`/api/loans/${selectedLoan.value.id}?deviceDate=${getDeviceDate()}`, {
+          headers: {
+            'Authorization': `Bearer ${authStore.token}`
+          }
+        })
+        const data = await response.json()
+        if (data.success) {
+          selectedLoan.value = data.loan
+          loanPayments.value = data.payments || []
+        }
+      } catch (error) {
+        console.error('Auto-refresh error:', error)
+      }
+    }, 5000) // Refresh every 5 seconds
+  } else {
+    // Stop auto-refresh
+    if (autoRefreshInterval) {
+      clearInterval(autoRefreshInterval)
+      autoRefreshInterval = null
+    }
+  }
+})
 
 const editLoan = (loan) => {
   // Calculate the principal amount (remove the 1% interest)

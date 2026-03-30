@@ -2,7 +2,17 @@
   <div class="min-h-screen bg-gray-50 p-4 lg:p-6">
     <DashboardHeader :user="authStore.currentUser" />
     <div class="max-w-7xl mx-auto">
-      <h1 class="text-3xl font-bold text-gray-800 mb-6">� Members Management</h1>
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between mb-6">
+        <h1 class="text-3xl font-bold text-gray-800">� Members Management</h1>
+        <button
+          v-if="canViewMemberSummary"
+          @click="goToMembersSummary"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 transition"
+          type="button"
+        >
+          🔎 Members Summary
+        </button>
+      </div>
       
       <!-- Tabs -->
       <div class="tabs-container mb-6">
@@ -36,6 +46,7 @@
           @reject="handleReject"
           @delete="handleDelete"
           @update-role="handleUpdateRole"
+          @update-membership-status="handleUpdateMembershipStatus"
           @refresh="loadFarmers"
         />
       </div>
@@ -68,7 +79,7 @@
                       <div class="flex justify-center">
                         <img 
                           v-if="farmer.profile_picture" 
-                          :src="`http://localhost:3000${farmer.profile_picture}`" 
+                          :src="getProfilePictureUrl(farmer.profile_picture)" 
                           alt="Profile" 
                           class="w-10 h-10 rounded-full object-cover border-2 border-gray-300"
                         />
@@ -124,6 +135,7 @@
         />
       </div>
     </div>
+
   </div>
 </template>
 
@@ -142,10 +154,24 @@ const allFarmers = ref([])
 const loading = ref(false)
 const error = ref(null)
 
-// Check authorization - only admin and president can access
+// Helper function to get correct profile picture URL
+// Handles both external Google URLs and local uploaded pictures
+const getProfilePictureUrl = (profilePicture) => {
+  if (!profilePicture) return null
+  // Check if it's already a full URL (Google profile pictures start with https://)
+  if (profilePicture.startsWith('http://') || profilePicture.startsWith('https://')) {
+    return profilePicture
+  }
+  // For local uploads (starts with /uploads/), return as-is
+  // The /uploads path is proxied to the backend via Vite in development
+  // and served directly by the backend in production
+  return profilePicture
+}
+
+// Check authorization - only admin, president, and treasurer can access
 const isAuthorized = computed(() => {
   const user = authStore.currentUser
-  return user && ['admin', 'president'].includes(user.role)
+  return user && ['admin', 'president', 'treasurer'].includes(user.role)
 })
 
 const userBarangayId = computed(() => {
@@ -158,6 +184,15 @@ const isAdmin = computed(() => {
 
 const isPresident = computed(() => {
   return authStore.currentUser?.role === 'president'
+})
+
+const isTreasurer = computed(() => {
+  return authStore.currentUser?.role === 'treasurer'
+})
+
+const canViewMemberSummary = computed(() => {
+  const role = authStore.currentUser?.role
+  return ['admin', 'president', 'treasurer'].includes(role)
 })
 
 const pendingFarmers = computed(() => {
@@ -195,8 +230,8 @@ const loadFarmers = async () => {
       if (isAdmin.value) {
         // Admin can see all farmers from all barangays
         allFarmers.value = data.farmers || data || []
-      } else if (isPresident.value) {
-        // President sees only farmers from their own barangay
+      } else if (isPresident.value || isTreasurer.value) {
+        // President/Treasurer sees only farmers from their own barangay
         const farmers = data.farmers || data || []
         if (userBarangayId.value) {
           allFarmers.value = farmers.filter(
@@ -305,6 +340,30 @@ const handleUpdateRole = async ({ memberId, newRole }) => {
   }
 }
 
+const handleUpdateMembershipStatus = async ({ memberId, membershipStatus }) => {
+  try {
+    const token = authStore.token
+    const response = await fetch(`/api/farmers/${memberId}/membership-status`, {
+      method: 'PUT',
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': token ? `Bearer ${token}` : ''
+      },
+      body: JSON.stringify({ membership_status: membershipStatus })
+    })
+    if (response.ok) {
+      await loadFarmers()
+    } else {
+      const data = await response.json()
+      alert('Failed to update membership status: ' + (data.message || 'Unknown error'))
+      await loadFarmers() // Refresh to reset dropdown
+    }
+  } catch (err) {
+    alert('Error updating membership status: ' + err.message)
+    await loadFarmers() // Refresh to reset dropdown
+  }
+}
+
 onMounted(() => {
   if (!authStore.currentUser) {
     router.push('/login')
@@ -312,12 +371,14 @@ onMounted(() => {
   }
   // Check authorization
   if (!isAuthorized.value) {
-    alert('You do not have permission to access Member Management. Only Admins and Presidents can approve members.')
+    alert('You do not have permission to access Member Management. Only Admins, Presidents, and Treasurers can access this page.')
     router.push('/dashboard')
     return
   }
   loadFarmers()
 })
+
+const goToMembersSummary = () => router.push('/members-summary')
 </script>
 
 <style scoped>

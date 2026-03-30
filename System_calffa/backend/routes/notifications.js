@@ -1,41 +1,71 @@
 // routes/notifications.js
-// Due-date notification system for loans and machinery bookings
+// Simplified notification system: ONE notification per item, 1 day before due date
+// Also generates overdue payment notifications when loans are past due
 
 const express = require('express');
 const router = express.Router();
 const pool = require('../db');
 const { verifyToken } = require('../middleware/auth');
 
-// ─── GET /api/notifications ─── Fetch notifications for the logged-in farmer
+const formatLocalDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+// Penalty calculation helper
+const calculatePenalty = (principalAmount, daysOverdue) => {
+  // Apply 1% penalty immediately after due date, scaling over 180 days (6 months)
+  // 1 day overdue = 1% penalty, 180+ days = 2% penalty, etc.
+  const totalPenaltyPeriods = Math.max(1, Math.ceil(daysOverdue / 180));
+  const penaltyAmount = (principalAmount * 1 / 100) * totalPenaltyPeriods;
+  
+  return {
+    penaltyAmount: parseFloat(penaltyAmount.toFixed(2)),
+    periodsPenalty: totalPenaltyPeriods,
+    daysOverdue: daysOverdue
+  };
+};
+
+// ─── GET /api/notifications ─── Fetch unread notifications for the logged-in user
 router.get('/', verifyToken, async (req, res) => {
   try {
     const userId = req.user.id;
     const userRole = req.user.role;
+    const deviceDate = req.query.deviceDate; // Accept device date from frontend
+    
+    // Generate notifications using device date if provided
+    await generateDueDateNotifications(deviceDate);
 
     let query, params;
+    const todayStr = deviceDate || formatLocalDate(new Date());
 
     if (['admin', 'treasurer', 'president'].includes(userRole)) {
-      // Admin roles see all notifications
+      // Officers see all notifications in their scope
       query = `
         SELECT n.*, f.full_name AS farmer_name, f.reference_number
         FROM due_date_notifications n
         JOIN farmers f ON n.farmer_id = f.id
-        WHERE n.trigger_date <= CURDATE()
+        WHERE n.trigger_date <= ?
+          AND n.notification_type IN ('1_day', 'overdue_penalty')
         ORDER BY n.is_read ASC, n.trigger_date DESC
         LIMIT 50
       `;
-      params = [];
+      params = [todayStr];
     } else {
       // Farmers only see their own notifications
       query = `
         SELECT n.*, f.full_name AS farmer_name, f.reference_number
         FROM due_date_notifications n
         JOIN farmers f ON n.farmer_id = f.id
-        WHERE n.farmer_id = ? AND n.trigger_date <= CURDATE()
+        WHERE n.farmer_id = ? 
+          AND n.trigger_date <= ?
+          AND n.notification_type IN ('1_day', 'overdue_penalty')
         ORDER BY n.is_read ASC, n.trigger_date DESC
         LIMIT 50
       `;
-      params = [userId];
+      params = [userId, todayStr];
     }
 
     const [notifications] = await pool.execute(query, params);
@@ -46,20 +76,38 @@ router.get('/', verifyToken, async (req, res) => {
   }
 });
 
-// ─── GET /api/notifications/unread-count ─── Badge count
+// ─── GET /api/notifications/unread-count ─── Count unread notifications
 router.get('/unread-count', verifyToken, async (req, res) => {
   try {
     const userId = req.user.id;
     const userRole = req.user.role;
+    const deviceDate = req.query.deviceDate; // Accept device date from frontend
+
+    // Generate notifications using device date if provided
+    await generateDueDateNotifications(deviceDate);
 
     let query, params;
+    const todayStr = deviceDate || formatLocalDate(new Date());
 
     if (['admin', 'treasurer', 'president'].includes(userRole)) {
-      query = `SELECT COUNT(*) as count FROM due_date_notifications WHERE is_read = 0 AND trigger_date <= CURDATE()`;
-      params = [];
+      query = `
+        SELECT COUNT(*) as count 
+        FROM due_date_notifications 
+        WHERE is_read = 0 
+          AND trigger_date <= ?
+          AND notification_type IN ('1_day', 'overdue_penalty')
+      `;
+      params = [todayStr];
     } else {
-      query = `SELECT COUNT(*) as count FROM due_date_notifications WHERE farmer_id = ? AND is_read = 0 AND trigger_date <= CURDATE()`;
-      params = [userId];
+      query = `
+        SELECT COUNT(*) as count 
+        FROM due_date_notifications 
+        WHERE farmer_id = ? 
+          AND is_read = 0 
+          AND trigger_date <= ?
+          AND notification_type IN ('1_day', 'overdue_penalty')
+      `;
+      params = [userId, todayStr];
     }
 
     const [rows] = await pool.execute(query, params);
@@ -70,7 +118,7 @@ router.get('/unread-count', verifyToken, async (req, res) => {
   }
 });
 
-// ─── PUT /api/notifications/:id/read ─── Mark single notification as read
+// ─── PUT /api/notifications/:id/read ─── Mark single notification as read (like Facebook)
 router.put('/:id/read', verifyToken, async (req, res) => {
   try {
     const { id } = req.params;
@@ -82,16 +130,29 @@ router.put('/:id/read', verifyToken, async (req, res) => {
   }
 });
 
-// ─── PUT /api/notifications/read-all ─── Mark all as read for current user
+// ─── PUT /api/notifications/read-all ─── Mark all as read
 router.put('/read-all', verifyToken, async (req, res) => {
   try {
     const userId = req.user.id;
     const userRole = req.user.role;
+    const deviceDate = req.query.deviceDate; // Accept device date from frontend
+    const todayStr = deviceDate || formatLocalDate(new Date());
 
     if (['admin', 'treasurer', 'president'].includes(userRole)) {
-      await pool.execute(`UPDATE due_date_notifications SET is_read = 1 WHERE trigger_date <= CURDATE()`);
+      await pool.execute(`
+        UPDATE due_date_notifications 
+        SET is_read = 1 
+        WHERE trigger_date <= ? 
+          AND notification_type IN ('1_day', 'overdue_penalty')
+      `, [todayStr]);
     } else {
-      await pool.execute(`UPDATE due_date_notifications SET is_read = 1 WHERE farmer_id = ? AND trigger_date <= CURDATE()`, [userId]);
+      await pool.execute(`
+        UPDATE due_date_notifications 
+        SET is_read = 1 
+        WHERE farmer_id = ? 
+          AND trigger_date <= ?
+          AND notification_type IN ('1_day', 'overdue_penalty')
+      `, [userId, todayStr]);
     }
     res.json({ success: true, message: 'All notifications marked as read' });
   } catch (err) {
@@ -100,7 +161,7 @@ router.put('/read-all', verifyToken, async (req, res) => {
   }
 });
 
-// ─── POST /api/notifications/generate ─── Manually trigger notification generation (admin only)
+// ─── POST /api/notifications/generate ─── Manually trigger notification generation
 router.post('/generate', verifyToken, async (req, res) => {
   try {
     if (!['admin', 'treasurer', 'president'].includes(req.user.role)) {
@@ -114,197 +175,315 @@ router.post('/generate', verifyToken, async (req, res) => {
   }
 });
 
-// ─── Notification Generation Logic ───
+// ─── Notification Generation: ONLY '1_day' notifications (1 day before due date) ───
+// Accepts optional testDate parameter for testing without changing system date
 
-async function generateDueDateNotifications() {
+async function generateDueDateNotifications(testDate = null) {
   let totalGenerated = 0;
 
-  // Notification schedule: type → days before due date
-  const schedule = [
-    { type: 'last_month', label: 'Last Month Warning', getDaysBeforeFn: getFirstDayOfLastMonth },
-    { type: 'last_week',  label: 'Last Week Warning',  days: 7 },
-    { type: '3_days',     label: '3-Day Reminder',      days: 3 },
-    { type: '2_days',     label: '2-Day Reminder',      days: 2 },
-    { type: '1_day',      label: 'Tomorrow Due',        days: 1 },
-    { type: 'due_day',    label: 'Due Today',           days: 0 },
-  ];
+  // Calculate today's date - use testDate if provided, otherwise use system date
+  let today;
+  if (testDate) {
+    // Parse testDate properly to avoid timezone shifts
+    const [year, month, day] = testDate.split('-').map(Number);
+    today = new Date(year, month - 1, day, 0, 0, 0, 0);
+  } else {
+    today = new Date();
+  }
+  today.setHours(0, 0, 0, 0); // Set to start of day
+  const todayStr = formatLocalDate(today);
 
-  // ─── LOANS ───
-  const [loans] = await pool.execute(`
-    SELECT l.id, l.farmer_id, l.loan_amount, l.remaining_balance, l.due_date, 
-           l.loan_type, l.status, f.full_name
-    FROM loans l
-    JOIN farmers f ON l.farmer_id = f.id
-    WHERE l.status IN ('active', 'approved', 'overdue')
-      AND l.remaining_balance > 0
-      AND l.due_date IS NOT NULL
-  `);
+  // ─── LOANS: Trigger notification 1 day before due date ───
+  try {
+    const [loans] = await pool.execute(`
+      SELECT l.id, l.farmer_id, l.loan_amount, l.remaining_balance, l.due_date, 
+             l.loan_type, l.status, f.full_name
+      FROM loans l
+      JOIN farmers f ON l.farmer_id = f.id
+      WHERE l.status IN ('active', 'approved', 'overdue')
+        AND l.remaining_balance > 0
+        AND l.due_date IS NOT NULL
+    `);
 
-  for (const loan of loans) {
-    for (const sched of schedule) {
-      const triggerDate = getTriggerDate(loan.due_date, sched);
-      if (!triggerDate) continue;
+    console.log(`\n🔍 [generateDueDateNotifications] TEST MODE: ${testDate ? `Testing with date ${testDate}` : 'Using system date'}`);
+    console.log(`📅 Processing date: ${todayStr}`);
+    console.log(`📋 Found ${loans.length} loans with status in ('active', 'approved', 'overdue')\n`);
 
-      const title = buildTitle('loan', sched.type, loan);
-      const message = buildMessage('loan', sched.type, loan);
+    for (const loan of loans) {
+      if (!loan.due_date) continue; // Skip if no due date
+      
+      // Calculate the trigger date (1 day before due date)
+      // Handle both string and Date formats from database
+      let dueDateStr;
+      if (typeof loan.due_date === 'string') {
+        dueDateStr = loan.due_date.split('T')[0]; // Extract YYYY-MM-DD
+      } else if (loan.due_date instanceof Date) {
+        const year = loan.due_date.getFullYear();
+        const month = String(loan.due_date.getMonth() + 1).padStart(2, '0');
+        const day = String(loan.due_date.getDate()).padStart(2, '0');
+        dueDateStr = `${year}-${month}-${day}`;
+      } else {
+        dueDateStr = loan.due_date;
+      }
+      
+      const parts = dueDateStr.split('-');
+      const dueDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      dueDate.setHours(0, 0, 0, 0);
+      
+      if (isNaN(dueDate.getTime())) continue; // Skip invalid dates
+      
+      const triggerDate = new Date(dueDate);
+      triggerDate.setDate(triggerDate.getDate() - 1);
+      triggerDate.setHours(0, 0, 0, 0); // Ensure start of day for consistency
+      const triggerDateStr = formatLocalDate(triggerDate);
+
+      // Generate if today IS the trigger date OR if today is after trigger date but notification doesn't exist yet
+      // This handles cases where the date has changed or the function didn't run at the right time
+      const isOnOrAfterTriggerDate = todayStr >= triggerDateStr;
+      
+      const dueDateStrDisplay = formatLocalDate(dueDate);
+      console.log(`  └─ Loan ${loan.id}: Due=${dueDateStrDisplay}, Trigger=${triggerDateStr}, Today=${todayStr}, Match=${isOnOrAfterTriggerDate ? '✓' : '✗'}`);
+      
+      if (!isOnOrAfterTriggerDate) continue;
+
+      const loanLabel = loan.loan_type?.charAt(0).toUpperCase() + loan.loan_type?.slice(1) || 'Loan';
+      const amount = parseFloat(loan.remaining_balance).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
 
       const inserted = await upsertNotification({
         farmer_id: loan.farmer_id,
         reference_type: 'loan',
         reference_id: loan.id,
-        notification_type: sched.type,
-        title,
-        message,
+        notification_type: '1_day',
+        title: `${loanLabel} Due Tomorrow`,
+        message: `Remaining balance: ₱${amount}`,
         due_date: loan.due_date,
-        trigger_date: triggerDate
+        trigger_date: triggerDateStr
       });
       if (inserted) totalGenerated++;
     }
+  } catch (err) {
+    console.error('Error processing loans for notifications:', err.message);
   }
 
-  // ─── MACHINERY BOOKINGS ───
-  const [bookings] = await pool.execute(`
-    SELECT mb.id, mb.farmer_id, mb.total_price, mb.remaining_balance, 
-           mb.booking_date, mb.payment_status, mb.status,
-           mi.machinery_name, f.full_name
-    FROM machinery_bookings mb
-    JOIN farmers f ON mb.farmer_id = f.id
-    LEFT JOIN machinery_inventory mi ON mb.machinery_id = mi.id
-    WHERE mb.payment_status IN ('Unpaid', 'Partial')
-      AND mb.remaining_balance > 0
-      AND mb.status NOT IN ('Rejected', 'Cancelled')
-  `);
+  // ─── LOANS: Trigger notification for overdue loans with penalty ───
+  try {
+    // Reuse the same 'today' date for consistency (respects testDate if provided)
+    const [overdueLoans] = await pool.execute(`
+      SELECT l.id, l.farmer_id, l.principal_amount, l.loan_amount, l.remaining_balance, l.due_date, 
+             l.loan_type, l.status, f.full_name
+      FROM loans l
+      JOIN farmers f ON l.farmer_id = f.id
+      WHERE l.status = 'overdue'
+        AND l.remaining_balance > 0
+        AND l.due_date IS NOT NULL
+        AND l.due_date < ?
+    `, [todayStr]);
 
-  // For machinery bookings, use booking_date + 30 days as a pseudo due-date if there's no explicit due_date column
-  for (const booking of bookings) {
-    // Machinery bookings: due date is 30 days after booking
-    const dueDate = new Date(booking.booking_date);
-    dueDate.setDate(dueDate.getDate() + 30);
-    const dueDateStr = dueDate.toISOString().split('T')[0];
+    for (const loan of overdueLoans) {
+      if (!loan.due_date) continue;
 
-    for (const sched of schedule) {
-      const triggerDate = getTriggerDate(dueDateStr, sched);
-      if (!triggerDate) continue;
+      // Handle both string and Date formats from database
+      let dueDateStr;
+      if (typeof loan.due_date === 'string') {
+        dueDateStr = loan.due_date.split('T')[0]; // Extract YYYY-MM-DD
+      } else if (loan.due_date instanceof Date) {
+        const year = loan.due_date.getFullYear();
+        const month = String(loan.due_date.getMonth() + 1).padStart(2, '0');
+        const day = String(loan.due_date.getDate()).padStart(2, '0');
+        dueDateStr = `${year}-${month}-${day}`;
+      } else {
+        dueDateStr = loan.due_date;
+      }
+      
+      const parts = dueDateStr.split('-');
+      const dueDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+      dueDate.setHours(0, 0, 0, 0);
+      const daysOverdue = Math.floor((today - dueDate) / (1000 * 60 * 60 * 24));
+      
+      // Generate penalty notification if overdue by 1+ days
+      if (daysOverdue < 1) continue;
 
-      const title = buildTitle('machinery_booking', sched.type, booking);
-      const message = buildMessage('machinery_booking', sched.type, booking);
+      const principal = parseFloat(loan.principal_amount) || parseFloat(loan.loan_amount);
+      if (isNaN(principal) || principal <= 0) continue; // Skip invalid amounts
+      
+      const penaltyInfo = calculatePenalty(principal, daysOverdue);
+      
+      const loanLabel = loan.loan_type?.charAt(0).toUpperCase() + loan.loan_type?.slice(1) || 'Loan';
+      const remainingBalance = parseFloat(loan.remaining_balance).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      const penaltyAmount = penaltyInfo.penaltyAmount.toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+      const totalWithPenalty = (parseFloat(loan.remaining_balance) + penaltyInfo.penaltyAmount).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+
+      const inserted = await upsertNotification({
+        farmer_id: loan.farmer_id,
+        reference_type: 'loan',
+        reference_id: loan.id,
+        notification_type: 'overdue_penalty',
+        title: `⚠️ ${loanLabel} Overdue - Penalty Applied`,
+        message: `Days overdue: ${daysOverdue} | Penalty: ₱${penaltyAmount} (${penaltyInfo.periodsPenalty} period${penaltyInfo.periodsPenalty > 1 ? 's' : ''}) | New total: ₱${totalWithPenalty}`,
+        due_date: loan.due_date,
+        trigger_date: todayStr
+      });
+      if (inserted) totalGenerated++;
+    }
+  } catch (err) {
+    console.error('Error processing overdue loans for penalty notifications:', err.message);
+  }
+
+  // ─── MACHINERY BOOKINGS: Trigger notification 1 day before due date ───
+  try {
+    const [bookings] = await pool.execute(`
+      SELECT mb.id, mb.farmer_id, mb.total_price, mb.remaining_balance, 
+             mb.booking_date, mb.payment_status, mb.status,
+             mi.machinery_name, f.full_name
+      FROM machinery_bookings mb
+      JOIN farmers f ON mb.farmer_id = f.id
+      LEFT JOIN machinery_inventory mi ON mb.machinery_id = mi.id
+      WHERE mb.payment_status IN ('Unpaid', 'Partial')
+        AND mb.remaining_balance > 0
+        AND mb.status NOT IN ('Rejected', 'Cancelled')
+    `);
+
+    for (const booking of bookings) {
+      if (!booking.booking_date) continue; // Skip if no booking date
+      
+      // Calculate due date: 30 days after booking
+      const bookingDateObj = new Date(booking.booking_date + 'T00:00:00');
+      if (isNaN(bookingDateObj.getTime())) continue; // Skip invalid dates
+      
+      const dueDate = new Date(bookingDateObj);
+      dueDate.setDate(dueDate.getDate() + 30);
+      dueDate.setHours(0, 0, 0, 0); // Ensure start of day
+      const dueDateStr = formatLocalDate(dueDate);
+
+      // Calculate trigger date (1 day before due date)
+      const triggerDate = new Date(dueDate);
+      triggerDate.setDate(triggerDate.getDate() - 1);
+      triggerDate.setHours(0, 0, 0, 0);
+      const triggerDateStr = formatLocalDate(triggerDate);
+
+      // Generate if today is on or after the trigger date
+      const isOnOrAfterTriggerDate = todayStr >= triggerDateStr;
+      if (!isOnOrAfterTriggerDate) continue;
+
+      const machineryName = booking.machinery_name || 'Machinery';
+      const amount = parseFloat(booking.remaining_balance).toLocaleString('en-PH', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
 
       const inserted = await upsertNotification({
         farmer_id: booking.farmer_id,
         reference_type: 'machinery_booking',
         reference_id: booking.id,
-        notification_type: sched.type,
-        title,
-        message,
+        notification_type: '1_day',
+        title: `${machineryName} Payment Due Tomorrow`,
+        message: `Remaining balance: ₱${amount}`,
         due_date: dueDateStr,
-        trigger_date: triggerDate
+        trigger_date: triggerDateStr
       });
       if (inserted) totalGenerated++;
     }
+  } catch (err) {
+    console.error('Error processing machinery bookings for notifications:', err.message);
   }
 
-  console.log(`📬 Generated ${totalGenerated} new due-date notifications`);
+  // ─── MACHINERY BOOKINGS: Overdue interest notifications (similar to loan penalties) ───
+  try {
+    const [overdueBookings] = await pool.execute(`
+      SELECT mb.id, mb.farmer_id, mb.total_price, mb.total_paid, mb.pending_interest,
+             mb.booking_date, mb.payment_status,
+             mi.machinery_name, f.full_name
+      FROM machinery_bookings mb
+      JOIN farmers f ON mb.farmer_id = f.id
+      LEFT JOIN machinery_inventory mi ON mb.machinery_id = mi.id
+      WHERE mb.payment_status IN ('Unpaid', 'Partial')
+        AND mb.status IN ('Approved', 'Completed')
+        AND DATE_ADD(mb.booking_date, INTERVAL 30 DAY) < ?
+        AND (mb.total_price - COALESCE(mb.total_paid, 0)) > 0
+    `, [todayStr]);
+
+    for (const booking of overdueBookings) {
+      if (!booking.booking_date) continue;
+
+      const bookingDate = new Date(booking.booking_date + 'T00:00:00');
+      const dueDate = new Date(bookingDate);
+      dueDate.setDate(dueDate.getDate() + 30);
+      dueDate.setHours(0, 0, 0, 0);
+      const dueDateStr = formatLocalDate(dueDate);
+
+      const daysOverdue = Math.floor((today - dueDate) / (1000 * 60 * 60 * 24));
+      if (daysOverdue < 1) continue;
+
+      const monthsOverdue = Math.floor(daysOverdue / 30.44);
+      const rate = monthsOverdue <= 6 ? 0.02 : 0.04;
+      const seasonLabel = monthsOverdue <= 6 ? 'Season 1 (0-6mo): 2%' : 'Season 2 (6+mo): 4%';
+
+      const originalPrice = parseFloat(booking.total_price) - (parseFloat(booking.pending_interest) || 0);
+      const interestAmt = parseFloat((originalPrice * rate).toFixed(2));
+      const remainBal = parseFloat(booking.total_price) - (parseFloat(booking.total_paid) || 0);
+
+      const machineryName = booking.machinery_name || 'Machinery';
+      const interestStr = interestAmt.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const balanceStr = remainBal.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      const inserted = await upsertNotification({
+        farmer_id: booking.farmer_id,
+        reference_type: 'machinery_booking',
+        reference_id: booking.id,
+        notification_type: 'overdue_penalty',
+        title: `⚠️ ${machineryName} Payment Overdue - Interest Applied`,
+        message: `Days overdue: ${daysOverdue} | Interest: ₱${interestStr} (${seasonLabel}) | Balance: ₱${balanceStr}`,
+        due_date: dueDateStr,
+        trigger_date: todayStr
+      });
+      if (inserted) totalGenerated++;
+    }
+  } catch (err) {
+    console.error('Error processing overdue machinery bookings for interest notifications:', err.message);
+  }
+
+  console.log(`📬 Generated ${totalGenerated} due-date notifications for tomorrow`);
   return totalGenerated;
 }
 
-function getTriggerDate(dueDateStr, sched) {
-  const dueDate = new Date(dueDateStr + 'T00:00:00');
-
-  if (sched.type === 'last_month') {
-    // First day of the month the due date falls in
-    const triggerDate = new Date(dueDate.getFullYear(), dueDate.getMonth(), 1);
-    return triggerDate.toISOString().split('T')[0];
-  }
-
-  if (sched.type === 'last_week') {
-    // 7 days before due date, but snap to Monday of that week
-    const sevenBefore = new Date(dueDate);
-    sevenBefore.setDate(sevenBefore.getDate() - 7);
-    // Snap to Monday (day 1)
-    const day = sevenBefore.getDay();
-    const diff = day === 0 ? -6 : 1 - day; // If Sunday, go back 6; otherwise go to Monday
-    sevenBefore.setDate(sevenBefore.getDate() + diff);
-    return sevenBefore.toISOString().split('T')[0];
-  }
-
-  // For days-based triggers
-  const triggerDate = new Date(dueDate);
-  triggerDate.setDate(triggerDate.getDate() - sched.days);
-  return triggerDate.toISOString().split('T')[0];
-}
-
-function getFirstDayOfLastMonth(dueDateStr) {
-  const dueDate = new Date(dueDateStr);
-  return new Date(dueDate.getFullYear(), dueDate.getMonth(), 1);
-}
-
-function buildTitle(refType, notifType, record) {
-  const typeLabel = refType === 'loan' ? 'Loan' : 'Machinery';
-  const name = refType === 'loan'
-    ? `${record.loan_type?.charAt(0).toUpperCase()}${record.loan_type?.slice(1)} Loan`
-    : `${record.machinery_name || 'Machinery'} Booking`;
-
-  switch (notifType) {
-    case 'last_month': return `⚠️ Last Month - ${name} Payment Due`;
-    case 'last_week':  return `🔔 Last Week - ${name} Payment Due`;
-    case '3_days':     return `🚨 3 Days Left - ${name} Payment`;
-    case '2_days':     return `🚨 2 Days Left - ${name} Payment`;
-    case '1_day':      return `❗ Tomorrow - ${name} Payment Due`;
-    case 'due_day':    return `🔴 DUE TODAY - ${name} Payment`;
-    default:           return `${typeLabel} Payment Reminder`;
-  }
-}
-
-function buildMessage(refType, notifType, record) {
-  const balance = parseFloat(record.remaining_balance).toLocaleString('en-PH', { style: 'currency', currency: 'PHP' });
-  const dueDate = record.due_date
-    ? new Date(record.due_date + 'T00:00:00').toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })
-    : 'N/A';
-
-  if (refType === 'loan') {
-    const loanType = record.loan_type?.charAt(0).toUpperCase() + record.loan_type?.slice(1);
-    switch (notifType) {
-      case 'last_month':
-        return `This is the last month to settle your ${loanType} Loan. Remaining balance: ${balance}. Due date: ${dueDate}. Please make your payment to avoid penalties.`;
-      case 'last_week':
-        return `Your ${loanType} Loan payment is due in less than a week! Remaining balance: ${balance}. Due: ${dueDate}. Please settle soon.`;
-      case '3_days':
-        return `Only 3 days left before your ${loanType} Loan payment of ${balance} is due on ${dueDate}. Please prepare your payment.`;
-      case '2_days':
-        return `Urgent: Your ${loanType} Loan payment of ${balance} is due in 2 days (${dueDate}). Please take action now.`;
-      case '1_day':
-        return `Your ${loanType} Loan payment of ${balance} is due TOMORROW (${dueDate}). Please settle your balance immediately.`;
-      case 'due_day':
-        return `Your ${loanType} Loan payment of ${balance} is due TODAY (${dueDate}). Please pay now to avoid being marked as overdue.`;
-    }
-  } else {
-    const machineName = record.machinery_name || 'Machinery';
-    switch (notifType) {
-      case 'last_month':
-        return `This is the last month to pay for your ${machineName} booking. Remaining balance: ${balance}. Please settle before the due date.`;
-      case 'last_week':
-        return `Your ${machineName} booking payment is due in less than a week! Remaining: ${balance}. Please settle soon.`;
-      case '3_days':
-        return `Only 3 days left to pay your ${machineName} booking balance of ${balance}. Please prepare your payment.`;
-      case '2_days':
-        return `Urgent: Your ${machineName} booking payment of ${balance} is due in 2 days. Please take action now.`;
-      case '1_day':
-        return `Your ${machineName} booking payment of ${balance} is due TOMORROW. Please settle immediately.`;
-      case 'due_day':
-        return `Your ${machineName} booking payment of ${balance} is due TODAY. Please pay now to avoid penalties.`;
-    }
-  }
-  return 'Payment reminder for your balance.';
-}
-
+// ─── Insert or update notification (prevents duplicates, updates overdue info) ───
 async function upsertNotification(data) {
   try {
     const [existing] = await pool.execute(
-      `SELECT id FROM due_date_notifications 
+      `SELECT id, trigger_date, message FROM due_date_notifications 
        WHERE farmer_id = ? AND reference_type = ? AND reference_id = ? AND notification_type = ?`,
       [data.farmer_id, data.reference_type, data.reference_id, data.notification_type]
     );
-    if (existing.length > 0) return false; // Already exists
+    if (existing.length > 0) {
+      // For overdue_penalty notifications, update trigger_date and message (penalty info changes daily)
+      if (data.notification_type === 'overdue_penalty') {
+        const existingTrigger = typeof existing[0].trigger_date === 'string' 
+          ? existing[0].trigger_date.split('T')[0] 
+          : (existing[0].trigger_date instanceof Date ? formatLocalDate(existing[0].trigger_date) : existing[0].trigger_date);
+        if (existingTrigger !== data.trigger_date || existing[0].message !== data.message) {
+          await pool.execute(
+            `UPDATE due_date_notifications 
+             SET trigger_date = ?, message = ?, title = ?, is_read = 0
+             WHERE id = ?`,
+            [data.trigger_date, data.message, data.title, existing[0].id]
+          );
+          return true;
+        }
+      }
+      return false; // Already exists, no update needed
+    }
 
     await pool.execute(
       `INSERT INTO due_date_notifications 

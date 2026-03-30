@@ -508,7 +508,7 @@ const loadFarmerData = async () => {
     }
 
     // Load farmer's loans
-    const loansResponse = await fetch(`http://localhost:3000/api/loans/farmer/${userId}`)
+    const loansResponse = await fetch(`http://localhost:3000/api/loans/farmer/${userId}?deviceDate=${new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0')}`)
     if (loansResponse.ok) {
       const loansData = await loansResponse.json()
       if (loansData.success && loansData.loans) {

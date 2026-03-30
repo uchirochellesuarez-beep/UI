@@ -7,55 +7,15 @@
           <h1 class="dashboard-title">📊 CALFFA Dashboard</h1>
           <p class="dashboard-subtitle">Comprehensive Overview & Management System</p>
         </div>
-        <button @click="handleLogout" class="logout-button">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            class="logout-icon"
-          >
-            <path
-              d="M9 21H5C4.44772 21 4 20.5523 4 20V4C4 3.44772 4.44772 3 5 3H9"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <path
-              d="M16 17L21 12L16 7"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-            <path
-              d="M21 12H9"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            />
-          </svg>
-          <span class="logout-text">Logout</span>
-        </button>
       </div>
 
       <!-- Stats Overview -->
       <div class="stats-overview">
-        <div class="stat-card stat-primary">
-          <div class="stat-icon">👥</div>
-          <div class="stat-info">
-            <div class="stat-label">Total Members</div>
-            <div class="stat-value">{{ totalFarmers }}</div>
-          </div>
-        </div>
         <div class="stat-card stat-success">
           <div class="stat-icon">👨‍🌾</div>
           <div class="stat-info">
             <div class="stat-label">Total Farmers</div>
-            <div class="stat-value">{{ farmersCount }}</div>
+            <div class="stat-value">{{ totalFarmersCount }}</div>
           </div>
         </div>
         <div class="stat-card stat-info">
@@ -92,8 +52,8 @@
         <!-- Members by Status Chart -->
         <div class="chart-card">
           <div class="chart-header">
-            <h3 class="chart-title">👥 Members by Status</h3>
-            <span class="chart-badge">{{ totalFarmers }} Total</span>
+            <h3 class="chart-title">�‍🌾 Members by Status</h3>
+            <span class="chart-badge">{{ totalFarmersCount }} Total Farmers</span>
           </div>
           <canvas ref="statusChartRef"></canvas>
         </div>
@@ -155,12 +115,48 @@ let financialChart = null
 
 // Computed
 const isAdmin = computed(() => authStore.currentUser?.role === 'admin')
-const totalFarmers = computed(() => allFarmers.value.length)
-const farmersCount = computed(() => allFarmers.value.filter(f => f.role === 'farmer').length)
-const barangaysCount = computed(() => barangays.value.length)
-const approvedCount = computed(() => allFarmers.value.filter(f => f.status === 'approved').length)
-const pendingCount = computed(() => allFarmers.value.filter(f => f.status === 'pending' || !f.status).length)
-const rejectedCount = computed(() => allFarmers.value.filter(f => f.status === 'rejected').length)
+const userBarangayId = computed(() => authStore.currentUser?.barangay_id)
+
+// Filter farmers based on user role (barangay restriction for non-admin)
+const filteredFarmers = computed(() => {
+  if (isAdmin.value) {
+    return allFarmers.value
+  }
+  // Officers and farmers can only see their barangay members
+  return allFarmers.value.filter(f => f.barangay_id === userBarangayId.value)
+})
+
+// Total farmers count = farmers + officers (excluding agriculturists)
+// Based on barangay access control
+const totalFarmersCount = computed(() => {
+  return filteredFarmers.value.filter(f => 
+    f.role === 'farmer' || (
+      ['president', 'treasurer', 'auditor', 'operator', 'operation_manager', 'business_manager'].includes(f.role)
+    )
+  ).length
+})
+
+const totalFarmers = computed(() => filteredFarmers.value.length)
+const farmersCount = computed(() => filteredFarmers.value.filter(f => f.role === 'farmer').length)
+const barangaysCount = computed(() => {
+  if (isAdmin.value) {
+    return barangays.value.length
+  }
+  // Non-admin users only see their barangay
+  return userBarangayId.value ? 1 : 0
+})
+const approvedCount = computed(() => filteredFarmers.value.filter(f => 
+  (f.role === 'farmer' || ['president', 'treasurer', 'auditor', 'operator', 'operation_manager', 'business_manager'].includes(f.role)) && 
+  f.status === 'approved'
+).length)
+const pendingCount = computed(() => filteredFarmers.value.filter(f => 
+  (f.role === 'farmer' || ['president', 'treasurer', 'auditor', 'operator', 'operation_manager', 'business_manager'].includes(f.role)) && 
+  (f.status === 'pending' || !f.status)
+).length)
+const rejectedCount = computed(() => filteredFarmers.value.filter(f => 
+  (f.role === 'farmer' || ['president', 'treasurer', 'auditor', 'operator', 'operation_manager', 'business_manager'].includes(f.role)) && 
+  f.status === 'rejected'
+).length)
 
 // Calculate total contributions from actual contribution records
 const totalContributions = computed(() => {
@@ -213,9 +209,15 @@ const loadBarangays = async () => {
   }
 }
 
+// Helper to get device date string for API calls
+const getDeviceDate = () => {
+  const d = new Date()
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+}
+
 const loadPendingLoans = async () => {
   try {
-    const response = await fetch('http://localhost:3000/api/loans?status=pending')
+    const response = await fetch(`http://localhost:3000/api/loans?status=pending&deviceDate=${getDeviceDate()}`)
     if (response.ok) {
       const data = await response.json()
       pendingLoans.value = data.loans || []
@@ -227,7 +229,7 @@ const loadPendingLoans = async () => {
 
 const loadApprovedLoans = async () => {
   try {
-    const response = await fetch('http://localhost:3000/api/loans?status=approved')
+    const response = await fetch(`http://localhost:3000/api/loans?status=approved&deviceDate=${getDeviceDate()}`)
     if (response.ok) {
       const data = await response.json()
       allApprovedLoans.value = data.loans || []
@@ -239,7 +241,7 @@ const loadApprovedLoans = async () => {
 
 const loadActiveLoans = async () => {
   try {
-    const response = await fetch('http://localhost:3000/api/loans?status=active')
+    const response = await fetch(`http://localhost:3000/api/loans?status=active&deviceDate=${getDeviceDate()}`)
     if (response.ok) {
       const data = await response.json()
       allActiveLoans.value = data.loans || []
@@ -294,7 +296,7 @@ const loadFarmerFinancialData = async () => {
     }
 
     // Load farmer's loans (using same endpoint as LoanPage)
-    const loansResponse = await fetch(`http://localhost:3000/api/loans?farmer_id=${userId}`)
+    const loansResponse = await fetch(`http://localhost:3000/api/loans?farmer_id=${userId}&deviceDate=${getDeviceDate()}`)
     console.log('Loans response status:', loansResponse.status)
     
     if (loansResponse.ok) {
@@ -367,11 +369,15 @@ const renderBarangayChart = () => {
   if (!barangayChartRef.value) return
   if (barangayChart) barangayChart.destroy()
 
-  // Count farmers by barangay
+  // Count farmers by barangay - only farmers and officers (excluding agriculturists)
   const barangayCounts = {}
-  allFarmers.value.forEach(farmer => {
-    const barangay = farmer.address || 'Unknown'
-    barangayCounts[barangay] = (barangayCounts[barangay] || 0) + 1
+  filteredFarmers.value.forEach(farmer => {
+    // Only count farmers and officers (president, treasurer, auditor, operator, operation_manager, business_manager)
+    if (farmer.role === 'farmer' || 
+        ['president', 'treasurer', 'auditor', 'operator', 'operation_manager', 'business_manager'].includes(farmer.role)) {
+      const barangay = farmer.barangay_id || farmer.address || 'Unknown'
+      barangayCounts[barangay] = (barangayCounts[barangay] || 0) + 1
+    }
   })
 
   // Sort and get top 10
@@ -385,7 +391,7 @@ const renderBarangayChart = () => {
     data: {
       labels: sortedBarangays.map(([name]) => name),
       datasets: [{
-        label: 'Number of Members',
+        label: 'Number of Farmers',
         data: sortedBarangays.map(([, count]) => count),
         backgroundColor: '#2F8F53',
         borderRadius: 4
@@ -459,11 +465,6 @@ const renderFinancialChart = () => {
       }
     }
   })
-}
-
-const handleLogout = () => {
-  authStore.logout()
-  router.push('/login')
 }
 
 // Lifecycle
@@ -542,36 +543,6 @@ onMounted(async () => {
   color: #6b7280;
   margin: 0;
   font-weight: 500;
-}
-
-.logout-button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 24px;
-  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-  color: white;
-  border: none;
-  border-radius: 10px;
-  font-weight: 600;
-  font-size: 15px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
-}
-
-.logout-button:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
-  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-}
-
-.logout-icon {
-  color: white;
-}
-
-.logout-text {
-  font-weight: 600;
 }
 
 /* Stats Overview */
@@ -872,11 +843,6 @@ canvas {
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
-  }
-
-  .logout-button {
-    width: 100%;
-    justify-content: center;
   }
 
   .stats-overview {

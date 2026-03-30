@@ -1,5 +1,5 @@
 <template>
-  <div class="sidebar-wrapper">
+  <div class="sidebar-wrapper" v-if="!isNonMember">
     <!-- Sidebar Navigation -->
     <nav class="sidebar" :class="{ collapsed: isCollapsed && !isDesktop }">
       <div class="backdrop-sidebar backdrop-theme"></div>
@@ -28,7 +28,6 @@
       <!-- FARM MANAGEMENT Section -->
       <div class="nav-section">
         <div class="section-header">
-          <span class="section-icon">🌾</span>
           <span class="section-title">FARM MANAGEMENT</span>
         </div>
         <ul class="nav-list">
@@ -39,18 +38,16 @@
             @click="handleMenuClick(item)"
           >
             <router-link class="nav-link" :to="item.route" :aria-label="item.text">
-              <span class="icon">{{ item.icon }}</span>
+              <component :is="item.icon" class="icon-component" size="20" color="currentColor"></component>
               <span class="text">{{ item.text }}</span>
-              <span class="leaf-accent">🌿</span>
             </router-link>
           </li>
         </ul>
       </div>
 
       <!-- OPERATIONS Section -->
-      <div class="nav-section">
+      <div class="nav-section" v-if="!isBarangayManagpi">
         <div class="section-header">
-          <span class="section-icon">⚙️</span>
           <span class="section-title">OPERATIONS</span>
         </div>
         <ul class="nav-list">
@@ -61,7 +58,7 @@
             @click="handleMenuClick(item)"
           >
             <router-link class="nav-link" :to="item.route" :aria-label="item.text">
-              <span class="icon">{{ item.icon }}</span>
+              <component :is="item.icon" class="icon-component" size="20" color="currentColor"></component>
               <span class="text">{{ item.text }}</span>
               <span 
                 v-if="item.badge" 
@@ -69,17 +66,15 @@
               >
                 {{ item.badge }}
               </span>
-              <span class="leaf-accent">🌿</span>
             </router-link>
           </li>
         </ul>
       </div>
 
-      <!-- Community Section (Farmers only) -->
-      <div class="nav-section" v-if="isFarmer">
+      <!-- Community Section (Farmers and eligible officers) -->
+      <div class="nav-section" v-if="canCommunity && !isBarangayManagpi">
         <div class="section-header">
-          <span class="section-icon">👥</span>
-          <span class="section-title">Community</span>
+          <span class="section-title">COMMUNITY</span>
         </div>
         <ul class="nav-list">
           <li
@@ -89,7 +84,7 @@
             @click="handleMenuClick(item)"
           >
             <router-link class="nav-link" :to="item.route" :aria-label="item.text">
-              <span class="icon">{{ item.icon }}</span>
+              <component :is="item.icon" class="icon-component" size="20" color="currentColor"></component>
               <span class="text">{{ item.text }}</span>
               <span 
                 v-if="item.badge" 
@@ -97,7 +92,6 @@
               >
                 {{ item.badge }}
               </span>
-              <span class="leaf-accent">🌿</span>
             </router-link>
           </li>
         </ul>
@@ -106,8 +100,7 @@
       <!-- Member Management Section (Admin and President only) -->
       <div class="nav-section" v-if="canManageMembers">
         <div class="section-header">
-          <span class="section-icon">👥</span>
-          <span class="section-title">Member Management</span>
+          <span class="section-title">MEMBER MANAGEMENT</span>
         </div>
         <ul class="nav-list">
           <li
@@ -115,19 +108,17 @@
             @click="handleMenuClick({ text: 'Members', route: '/farmers-table' })"
           >
             <router-link class="nav-link" to="/farmers-table" aria-label="Members">
-              <span class="icon">👥</span>
+              <MembersIcon class="icon-component" size="20" color="currentColor"></MembersIcon>
               <span class="text">Members</span>
-              <span class="leaf-accent">🌿</span>
             </router-link>
           </li>
         </ul>
       </div>
 
-      <!-- Loan Management Section (Treasurer only) -->
-      <div class="nav-section" v-if="canManageLoans && !isAdmin">
+      <!-- Loan Management Section (Treasurer and President only) -->
+      <div class="nav-section" v-if="canManageLoans && !isAdmin && !isBarangayManagpi">
         <div class="section-header">
-          <span class="section-icon">💳</span>
-          <span class="section-title">Loan Management</span>
+          <span class="section-title">LOAN MANAGEMENT</span>
         </div>
         <ul class="nav-list">
           <li
@@ -135,19 +126,17 @@
             @click="handleMenuClick({ text: 'Loan Management', route: '/admin-loans' })"
           >
             <router-link class="nav-link" to="/admin-loans" aria-label="Loan Management">
-              <span class="icon">💳</span>
+              <MoneyIcon class="icon-component" size="20" color="currentColor"></MoneyIcon>
               <span class="text">Loan Management</span>
-              <span class="leaf-accent">🌿</span>
             </router-link>
           </li>
         </ul>
       </div>
 
       <!-- Machinery Management Section (President only) -->
-      <div class="nav-section" v-if="isPresident && !isAdmin">
+      <div class="nav-section" v-if="isPresident && !isAdmin && !isBarangayManagpi">
         <div class="section-header">
-          <span class="section-icon">🚜</span>
-          <span class="section-title">Machinery Management</span>
+          <span class="section-title">MACHINERY MANAGEMENT</span>
         </div>
         <ul class="nav-list">
           <li
@@ -155,29 +144,44 @@
             @click="handleMenuClick({ text: 'Machinery Management System', route: '/machinery-management' })"
           >
             <router-link class="nav-link" to="/machinery-management" aria-label="Machinery Management System">
-              <span class="icon">🚜</span>
+              <MachineryIcon class="icon-component" size="20" color="currentColor"></MachineryIcon>
               <span class="text">Machinery Management System</span>
-              <span class="leaf-accent">🌿</span>
             </router-link>
           </li>
         </ul>
       </div>
 
-      <!-- Farmer Income Records Section (Officers only: president, treasurer, auditor, agriculturist) -->
-      <div class="nav-section" v-if="isOfficer && !isAdmin">
+      <!-- Farmer Income Section (President, Officers, Agriculturist) -->
+      <div class="nav-section" v-if="canAccessFarmerIncomeHub && !isAdmin && !isBarangayManagpi">
         <div class="section-header">
-          <span class="section-icon">🌾</span>
-          <span class="section-title">Kita ng Magsasaka</span>
+          <span class="section-title">KITA NG MAGSASAKA</span>
         </div>
         <ul class="nav-list">
           <li
-            :class="{ active: isActiveRoute('/officer-farmer-income') }"
-            @click="handleMenuClick({ text: 'Farmer Income Records', route: '/officer-farmer-income' })"
+            :class="{ active: isActiveRoute('/farmer-income-hub') }"
+            @click="handleMenuClick({ text: 'Farmer Income Records', route: '/farmer-income-hub' })"
           >
-            <router-link class="nav-link" to="/officer-farmer-income" aria-label="Farmer Income Records">
-              <span class="icon">📋</span>
+            <router-link class="nav-link" to="/farmer-income-hub" aria-label="Farmer Income Records">
+              <DocumentIcon class="icon-component" size="20" color="currentColor"></DocumentIcon>
               <span class="text">Farmer Income Records</span>
-              <span class="leaf-accent">🌿</span>
+            </router-link>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Members Summary (Agriculturist) -->
+      <div class="nav-section" v-if="canViewMembersSummary && !isBarangayManagpi">
+        <div class="section-header">
+          <span class="section-title">MEMBERS</span>
+        </div>
+        <ul class="nav-list">
+          <li
+            :class="{ active: isActiveRoute('/members-summary') }"
+            @click="handleMenuClick({ text: 'Members Summary', route: '/members-summary' })"
+          >
+            <router-link class="nav-link" to="/members-summary" aria-label="Members Summary">
+              <MembersIcon class="icon-component" size="20" color="currentColor"></MembersIcon>
+              <span class="text">Members Summary</span>
             </router-link>
           </li>
         </ul>
@@ -186,8 +190,7 @@
       <!-- Insights Section -->
       <div class="nav-section">
         <div class="section-header">
-          <span class="section-icon">📊</span>
-          <span class="section-title">Insights</span>
+          <span class="section-title">INSIGHTS</span>
         </div>
         <ul class="nav-list">
           <li
@@ -197,9 +200,8 @@
             @click="handleMenuClick(item)"
           >
             <router-link class="nav-link" :to="item.route" :aria-label="item.text">
-              <span class="icon">{{ item.icon }}</span>
+              <component :is="item.icon" class="icon-component" size="20" color="currentColor"></component>
               <span class="text">{{ item.text }}</span>
-              <span class="leaf-accent">🌿</span>
             </router-link>
           </li>
         </ul>
@@ -208,8 +210,7 @@
       <!-- Admin Section (if admin) -->
       <div class="nav-section" v-if="isAdmin">
         <div class="section-header">
-          <span class="section-icon">👨‍💼</span>
-          <span class="section-title">Admin</span>
+          <span class="section-title">ADMIN</span>
         </div>
         <ul class="nav-list">
           <li
@@ -219,9 +220,8 @@
             @click="handleMenuClick(item)"
           >
             <router-link class="nav-link" :to="item.route" :aria-label="item.text">
-              <span class="icon">{{ item.icon }}</span>
+              <component :is="item.icon" class="icon-component" size="20" color="currentColor"></component>
               <span class="text">{{ item.text }}</span>
-              <span class="leaf-accent">🌿</span>
             </router-link>
           </li>
         </ul>
@@ -241,6 +241,18 @@
 import { computed, ref, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { useAuthStore } from "../stores/authStore";
+import DashboardIcon from "./icons/DashboardIcon.vue";
+import MachineryIcon from "./icons/MachineryIcon.vue";
+import MoneyIcon from "./icons/MoneyIcon.vue";
+import MembersIcon from "./icons/MembersIcon.vue";
+import DocumentIcon from "./icons/DocumentIcon.vue";
+import ApprovalIcon from "./icons/ApprovalIcon.vue";
+import BankIcon from "./icons/BankIcon.vue";
+import NewsIcon from "./icons/NewsIcon.vue";
+import AnnouncementIcon from "./icons/AnnouncementIcon.vue";
+import FarmIcon from "./icons/FarmIcon.vue";
+import SettingsIcon from "./icons/SettingsIcon.vue";
+import AnalyticsIcon from "./icons/AnalyticsIcon.vue";
 
 const emit = defineEmits(['menu-click', 'active-menu', 'toggle']);
 
@@ -266,16 +278,65 @@ const canManageFinancial = computed(() => {
   const role = currentUser.value?.role;
   return ['admin', 'president', 'treasurer'].includes(role);
 });
+const canViewBlockchainAudit = computed(() => {
+  const role = currentUser.value?.role;
+  return ['admin', 'president', 'treasurer', 'auditor'].includes(role);
+});
 const canManageMembers = computed(() => {
   // Admin and President can manage members
   const role = currentUser.value?.role;
   return ['admin', 'president'].includes(role);
 });
-const canManageLoans = computed(() => {
-  // Admin and Treasurer can manage loans
+
+const canViewMembersSummary = computed(() => {
+  // Agriculturist can view barangay-scoped member summaries
   const role = currentUser.value?.role;
-  return ['admin', 'treasurer'].includes(role);
+  return role === 'agriculturist';
 });
+const canManageLoans = computed(() => {
+  // Admin, Treasurer, and President can manage loans
+  const role = currentUser.value?.role;
+  return ['admin', 'treasurer', 'president'].includes(role);
+});
+const canAccessFarmerIncome = computed(() => {
+  // All officers (President, Treasurer, Auditor) can view eligible farmer income records
+  // Agriculturist and Admin excluded
+  const role = currentUser.value?.role;
+  return ['president', 'treasurer', 'auditor'].includes(role);
+});
+const canVerifyFarmerIncome = computed(() => {
+  // Only President can verify submitted income records
+  const role = currentUser.value?.role;
+  return role === 'president';
+});
+const canReviewFarmerIncome = computed(() => {
+  // Only Agriculturist can review and manage distribution for eligible records
+  const role = currentUser.value?.role;
+  return role === 'agriculturist';
+});
+
+const canAccessFarmerIncomeHub = computed(() => {
+  // President, Officers, and Agriculturist can access the farmer income hub
+  const role = currentUser.value?.role;
+  return ['president', 'treasurer', 'auditor', 'agriculturist'].includes(role);
+});
+
+const canCommunity = computed(() => {
+  // Farmers and officers (except agriculturist) can see community section for loans
+  const role = currentUser.value?.role;
+  return ['farmer', 'treasurer', 'president', 'operation_manager', 'business_manager', 'operator'].includes(role);
+});
+
+// Check if user is from Managpi barangay (id = 2) - transactions not available
+const isBarangayManagpi = computed(() => {
+  return currentUser.value?.barangay_id === 2;
+});
+
+// Check if user is a non-member - non-members don't have sidebar access
+const isNonMember = computed(() => {
+  return currentUser.value?.membership_status === 'non-member';
+});
+
 const isDesktop = computed(() => windowWidth.value >= 1025);
 
 // Handle menu item click
@@ -292,47 +353,73 @@ const toggleSidebar = () => {
 
 // Navigation items organized by category
 const farmManagementItems = [
-  { text: "Dashboard", route: "/dashboard", icon: "📊" },
+  { text: "Dashboard", route: "/dashboard", icon: DashboardIcon },
 ];
 
 const operationsItems = computed(() => {
   const items = [];
+  const role = currentUser.value?.role;
   
   // Machinery Booking for farmers only (and admins can see all)
   if (!isAdmin.value && currentUser.value?.role === 'farmer') {
-    items.push({ text: "Machinery Booking", route: "/machinery-booking", icon: "🚜" });
+    items.push({ text: "Machinery Booking", route: "/machinery-booking", icon: MachineryIcon });
   }
   
   // Machinery Approval for operators, operation managers, business managers, and admins
   if (canManageApprovals.value && !isAdmin.value) {
-    items.push({ text: "Machinery Approval", route: "/machinery-approval", icon: "✅" });
+    items.push({ text: "Machinery Approval", route: "/machinery-approval", icon: ApprovalIcon });
   }
 
   // Machinery Financial Management for admin, president, and treasurer
   if (canManageFinancial.value) {
-    items.push({ text: "💰 Machinery Financial", route: "/machinery-financial", icon: "💰" });
+    items.push({ text: "Machinery Financial", route: "/machinery-financial", icon: MoneyIcon });
+  }
+
+  if (canViewBlockchainAudit.value) {
+    items.push({ text: 'Blockchain Verification', route: '/blockchain-verification', icon: DocumentIcon });
+  }
+
+  // Share Capital (Savings) for farmer + financial officers
+  if (['admin', 'farmer', 'treasurer', 'president'].includes(role)) {
+    items.push({ text: 'Share Capital', route: '/share-capital', icon: BankIcon });
   }
   
   return items;
 });
 
-const communityItems = [
-  { text: "Loans", route: "/loan", icon: "💰" },
-  { text: "Kita sa Pagsasaka", route: "/farmer-income", icon: "🌾" },
-];
+const communityItems = computed(() => {
+  const role = currentUser.value?.role;
+  const items = [];
+  
+  // Loans - different route for officers vs farmers
+  if (role === 'farmer') {
+    items.push({ text: "Loans", route: "/loan", icon: MoneyIcon });
+  } else if (['treasurer', 'president', 'operation_manager', 'business_manager', 'operator'].includes(role)) {
+    items.push({ text: "Loans", route: "/officer-loans", icon: MoneyIcon });
+  }
+  
+  // Kita sa Pagsasaka - for farmers and officers (except admin/agriculturist)
+  if (role === 'farmer') {
+    items.push({ text: "Kita sa Pagsasaka", route: "/farmer-income", icon: FarmIcon });
+  } else if (['president', 'treasurer', 'auditor'].includes(role)) {
+    items.push({ text: "Kita sa Pagsasaka", route: "/farmer-income", icon: FarmIcon });
+  }
+  
+  return items;
+});
 
 const insightsItems = [
-  { text: "News", route: "/news", icon: "📰", badge: null },
-  { text: "Announcements", route: "/announcement", icon: "📢", badge: 1 },
+  { text: "News", route: "/news", icon: NewsIcon, badge: null },
+  { text: "Announcements", route: "/announcement", icon: AnnouncementIcon, badge: 1 },
 ];
 
 const adminItems = [
-  { text: "Barangays", route: "/barangays", icon: "🏘️", badge: null },
-  { text: "Loan Management", route: "/admin-loans", icon: "💳", badge: null },
-  { text: "Machinery Management", route: "/machinery-management", icon: "🚜", badge: null },
-  { text: "System Activity", route: "/system-activity", icon: "📋", badge: null },
-  { text: "Financial Overview", route: "/financial-overview", icon: "💰", badge: null },
-  { text: "Audit Logs", route: "/audit-logs", icon: "📜", badge: null },
+  // { text: "Barangays", route: "/barangays", icon: BankIcon, badge: null },  // REMOVED - Barangays are now fixed
+  { text: "Loan Management", route: "/admin-loans", icon: MoneyIcon, badge: null },
+  { text: "Loan AI Assessment", route: "/loan-ai-assessment", icon: MoneyIcon, badge: null },
+  { text: "Machinery Management", route: "/machinery-management", icon: MachineryIcon, badge: null },
+  { text: "System Activity", route: "/system-activity", icon: DocumentIcon, badge: null },
+  { text: "Financial Overview", route: "/financial-overview", icon: MoneyIcon, badge: null },
 ];
 
 const isActiveRoute = (path) => {
@@ -493,7 +580,6 @@ onMounted(() => {
 
 .sidebar.collapsed .text,
 .sidebar.collapsed .nav-badge,
-.sidebar.collapsed .leaf-accent,
 .sidebar.collapsed .calffa-text,
 .sidebar.collapsed .section-header,
 .sidebar.collapsed .version-text {
@@ -564,7 +650,7 @@ onMounted(() => {
 }
 
 .nav-section {
-  margin-bottom: 24px;
+  margin-bottom: 36px;
 }
 
 .nav-section:last-child {
@@ -574,18 +660,22 @@ onMounted(() => {
 .section-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
   margin-bottom: 12px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 1.2px;
-  color: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.95);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 .section-icon {
-  font-size: 14px;
+  display: none;
+}
+
+.section-icon-component {
+  display: none;
 }
 
 .section-title {
@@ -648,18 +738,22 @@ onMounted(() => {
 }
 
 .leaf-accent {
-  margin-left: auto;
-  font-size: 16px;
-  opacity: 0.9;
-  animation: leafSway 2s ease-in-out infinite;
-}
-
-@keyframes leafSway {
-  0%, 100% { transform: rotate(-3deg) scale(1); }
-  50% { transform: rotate(3deg) scale(1.1); }
+  display: none;
 }
 
 .icon {
+  font-size: 20px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.25s ease;
+  border-radius: 6px;
+}
+
+.icon-component {
   font-size: 20px;
   width: 28px;
   height: 28px;
@@ -676,7 +770,16 @@ onMounted(() => {
   background: rgba(255, 255, 255, 0.1);
 }
 
+.nav-link:hover .icon-component {
+  transform: scale(1.1);
+  background: rgba(255, 255, 255, 0.1);
+}
+
 .nav-link:active .icon {
+  transform: scale(0.95);
+}
+
+.nav-link:active .icon-component {
   transform: scale(0.95);
 }
 
@@ -825,18 +928,19 @@ onMounted(() => {
   }
 
   .nav-section {
-    margin-bottom: 12px;
+    margin-bottom: 20px;
   }
 
   .section-header {
     padding: 8px 12px;
     margin-bottom: 6px;
-    font-size: 9px;
+    font-size: 12px;
     gap: 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   }
 
   .section-icon {
-    font-size: 12px;
+    display: none;
   }
 
   .nav-list {
@@ -860,10 +964,6 @@ onMounted(() => {
 
   .text {
     font-size: 11px;
-  }
-
-  .leaf-accent {
-    font-size: 12px;
   }
 
   .nav-badge {
@@ -951,14 +1051,15 @@ onMounted(() => {
   }
 
   .nav-section {
-    margin-bottom: 16px;
+    margin-bottom: 28px;
   }
 
   .section-header {
     padding: 10px 16px;
     margin-bottom: 8px;
-    font-size: 10px;
+    font-size: 13px;
     gap: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   }
 
   .nav-list {
@@ -982,10 +1083,6 @@ onMounted(() => {
 
   .text {
     font-size: 12px;
-  }
-
-  .leaf-accent {
-    font-size: 14px;
   }
 
   .nav-badge {
@@ -1072,13 +1169,14 @@ onMounted(() => {
   }
 
   .nav-section {
-    margin-bottom: 20px;
+    margin-bottom: 32px;
   }
 
   .section-header {
     padding: 11px 18px;
     margin-bottom: 10px;
-    font-size: 10.5px;
+    font-size: 13px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   }
 
   .nav-list {
@@ -1102,10 +1200,6 @@ onMounted(() => {
 
   .text {
     font-size: 13px;
-  }
-
-  .leaf-accent {
-    font-size: 15px;
   }
 
   .nav-badge {
@@ -1207,13 +1301,14 @@ onMounted(() => {
   }
 
   .nav-section {
-    margin-bottom: 8px;
+    margin-bottom: 14px;
   }
 
   .section-header {
     padding: 8px 16px;
     margin-bottom: 4px;
-    font-size: 9px;
+    font-size: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
   }
 
   .nav-link {

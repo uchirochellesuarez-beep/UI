@@ -2,7 +2,7 @@
   <div class="page-container">
     <div class="page-header">
       <h1 class="page-title">🌾 Talaan ng Kita sa Pagsasaka</h1>
-      <p class="page-subtitle">Punan ang form na ito para maitala ang iyong gastos at kita sa pagsasaka</p>
+      <p class="page-subtitle">Punan ang form na ito para maitala ang iyong gastos at kita sa pagsasaka. Kinakailangan para sa eligibility sa tulong na pang-agrikultura tulad ng pataba at binhi.</p>
     </div>
 
     <!-- Success/Error Messages -->
@@ -30,6 +30,13 @@
         @click="activeTab = 'history'; fetchRecords()"
       >
         📋 Mga Naunang Talaan
+      </button>
+      <button
+        class="tab-btn"
+        :class="{ active: activeTab === 'assistance' }"
+        @click="activeTab = 'assistance'; fetchCompletedAssistance()"
+      >
+        📦 Tulong na Natanggap
       </button>
     </div>
 
@@ -397,6 +404,66 @@
       </div>
     </div>
 
+    <!-- ASSISTANCE TAB -->
+    <div v-if="activeTab === 'assistance'" class="assistance-wrapper">
+      <div v-if="loadingAssistance" class="loading-state">
+        <div class="spinner"></div>
+        <p>Kinukuha ang tulong na natanggap...</p>
+      </div>
+      <div v-else-if="completedAssistance.length === 0" class="empty-state">
+        <div class="empty-icon">📦</div>
+        <p>Walang natanggapang tulong pa. Maghintay na kayo ay maging eligible at lumikha ng tulong.</p>
+      </div>
+      <div v-else>
+        <!-- Assistance Grid -->
+        <div class="assistance-grid">
+          <div v-for="assist in completedAssistance" :key="assist.id" class="assistance-card">
+            <div class="card-header">
+              <div class="header-title">
+                <span class="assistance-type-badge" :class="getAssistanceTypeClass(assist.assistance_type)">
+                  {{ formatAssistanceType(assist.assistance_type) }}
+                </span>
+              </div>
+              <span class="status-badge completed">✅ Natanggap</span>
+            </div>
+
+            <div class="card-body">
+              <div class="info-row">
+                <div class="info-item">
+                  <span class="info-label">📅 Petsa ng Talaan</span>
+                  <span class="info-value">{{ formatDate(assist.created_at) }}</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">📦 Dami</span>
+                  <span class="info-value quantity-highlight">{{ assist.notes ? extractQuantityFromNotes(assist.notes) : assist.quantity + ' ' + (assist.unit || 'sako') }}</span>
+                </div>
+              </div>
+
+              <div class="info-row dates-row">
+                <div v-if="assist.distribution_date" class="info-item">
+                  <span class="info-label">🚚 Araw ng Pamamahagi</span>
+                  <span class="info-value">{{ formatDate(assist.distribution_date) }}</span>
+                </div>
+                <div v-if="assist.received_date" class="info-item">
+                  <span class="info-label">✋ Araw ng Pagtanggap</span>
+                  <span class="info-value">{{ formatDate(assist.received_date) }}</span>
+                </div>
+              </div>
+
+              <div v-if="assist.notes && !assist.notes.startsWith('Pataba')" class="notes-section">
+                <span class="notes-label">📝 Tala</span>
+                <p class="notes-content">{{ extractNotesOnly(assist.notes) }}</p>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <span class="badge-info">{{ getTimeSinceReceived(assist.received_date || assist.created_at) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- VIEW DETAIL MODAL -->
     <Teleport to="body">
       <div v-if="showDetailModal" class="modal-overlay" @click.self="closeDetailModal">
@@ -608,6 +675,8 @@ const errorMessage = ref('')
 const submitting = ref(false)
 const loadingRecords = ref(false)
 const records = ref([])
+const loadingAssistance = ref(false)
+const completedAssistance = ref([])
 const showDetailModal = ref(false)
 const selectedRecord = ref(null)
 const editingRecordId = ref(null)
@@ -734,14 +803,20 @@ const submitForm = async () => {
       // UPDATE
       res = await fetch(`/api/farmer-income/${editingRecordId.value}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authStore.token}`
+        },
         body: JSON.stringify(payload)
       })
     } else {
       // CREATE
       res = await fetch('/api/farmer-income', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authStore.token}`
+        },
         body: JSON.stringify(payload)
       })
     }
@@ -828,6 +903,27 @@ const fetchRecords = async () => {
   }
 }
 
+const fetchCompletedAssistance = async () => {
+  if (!currentUser.value?.id) return
+  loadingAssistance.value = true
+  try {
+    const endpoint = currentUser.value.role === 'admin' 
+      ? '/api/farmer-income/distribution/completed/all'
+      : `/api/farmer-income/distribution/completed/${currentUser.value.id}`
+    
+    const res = await fetch(endpoint, {
+      headers: { 'Authorization': `Bearer ${authStore.token}` }
+    })
+    const data = await res.json()
+    if (!res.ok) throw new Error(data.error || 'Hindi makuha ang tulong na natanggap.')
+    completedAssistance.value = data
+  } catch (err) {
+    errorMessage.value = err.message
+  } finally {
+    loadingAssistance.value = false
+  }
+}
+
 // ─── Helpers ───
 const resetForm = () => {
   form.value = getInitialForm()
@@ -851,6 +947,50 @@ const formatIrrigation = (type) => {
 
 const formatPlanting = (method) => {
   return method === 'sabog' ? 'Sabog' : 'Talok'
+}
+
+const formatAssistanceType = (type) => {
+  const map = { 'fertilizer': 'Pataba', 'seeds': 'Binhi', 'both': 'Pataba at Binhi' }
+  return map[type] || type
+}
+
+const extractQuantityFromNotes = (notes) => {
+  if (!notes) return ''
+  const quantityPart = notes.split(' - ')[0]
+  return quantityPart.trim()
+}
+
+const extractNotesOnly = (notes) => {
+  if (!notes) return ''
+  const parts = notes.split(' - ')
+  return parts.length > 1 ? parts[1] : ''
+}
+
+const countAssistanceByType = (type) => {
+  return completedAssistance.value.filter(a => a.assistance_type === type).length
+}
+
+const getAssistanceTypeClass = (type) => {
+  const map = {
+    'fertilizer': 'type-fertilizer',
+    'seeds': 'type-seeds',
+    'both': 'type-both'
+  }
+  return map[type] || 'type-other'
+}
+
+const getTimeSinceReceived = (dateStr) => {
+  if (!dateStr) return 'Kamakailan'
+  const date = new Date(dateStr)
+  const now = new Date()
+  const days = Math.floor((now - date) / (1000 * 60 * 60 * 24))
+  
+  if (days === 0) return 'Ngayong araw'
+  if (days === 1) return 'Kahapon'
+  if (days < 7) return `${days} araw na ang nakakaraan`
+  if (days < 30) return `${Math.floor(days / 7)} linggo na ang nakakaraan`
+  if (days < 365) return `${Math.floor(days / 30)} buwan na ang nakakaraan`
+  return `${Math.floor(days / 365)} taon na ang nakakaraan`
 }
 </script>
 
@@ -1585,12 +1725,272 @@ const formatPlanting = (method) => {
   font-size: 1.05rem;
 }
 
+/* Assistance Tab Styles */
+.assistance-wrapper {
+  width: 100%;
+}
+
+/* Summary Section */
+.assistance-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border-radius: 12px;
+  border: 1px solid #86efac;
+}
+
+.summary-box {
+  background: white;
+  border-radius: 10px;
+  padding: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: all 0.3s ease;
+  border: 1px solid #e5e7eb;
+}
+
+.summary-box:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+  border-color: #86efac;
+}
+
+.summary-icon {
+  font-size: 2rem;
+  min-width: 50px;
+  text-align: center;
+}
+
+.summary-info {
+  flex: 1;
+}
+
+.summary-label {
+  display: block;
+  font-size: 0.8rem;
+  color: #6b7280;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.4rem;
+}
+
+.summary-value {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #166534;
+}
+
+/* Assistance Grid */
+.assistance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 1.5rem;
+  margin-top: 1.5rem;
+}
+
+.assistance-card {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+  border: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+}
+
+.assistance-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+  border-color: #86efac;
+}
+
+/* Card Header */
+.assistance-card .card-header {
+  padding: 1rem;
+  border-bottom: 2px solid #f3f4f6;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.header-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.assistance-type-badge {
+  display: inline-block;
+  padding: 0.35rem 0.85rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.assistance-type-badge.type-fertilizer {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.assistance-type-badge.type-seeds {
+  background: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.assistance-type-badge.type-both {
+  background: #e0e7ff;
+  color: #3730a3;
+  border: 1px solid #c7d2fe;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 0.3rem 0.75rem;
+  border-radius: 16px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-badge.completed {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+
+/* Card Body */
+.assistance-card .card-body {
+  padding: 1.25rem;
+  flex: 1;
+}
+
+.info-row {
+  margin-bottom: 1rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.info-row.dates-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #f3f4f6;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.info-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.info-value {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.quantity-highlight {
+  font-size: 1.1rem;
+  color: #16a34a;
+  font-weight: 700;
+}
+
+.notes-section {
+  background: #f9fafb;
+  border-left: 3px solid #16a34a;
+  padding: 0.75rem;
+  border-radius: 6px;
+  margin-top: 0.75rem;
+}
+
+.notes-label {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  margin-bottom: 0.35rem;
+}
+
+.notes-content {
+  font-size: 0.85rem;
+  color: #374151;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Card Footer */
+.assistance-card .card-footer {
+  padding: 0.75rem 1.25rem;
+  background: #f9fafb;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  justify-content: center;
+}
+
+.badge-info {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #6b7280;
+  background: #f3f4f6;
+  padding: 0.35rem 0.75rem;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+
 @media (max-width: 600px) {
   .detail-grid {
     grid-template-columns: 1fr;
   }
   .modal-container {
     max-height: 95vh;
+  }
+  .assistance-summary {
+    grid-template-columns: repeat(2, 1fr);
+    padding: 1rem;
+    gap: 0.75rem;
+  }
+  .assistance-grid {
+    grid-template-columns: 1fr;
+  }
+  .info-row {
+    grid-template-columns: 1fr;
+  }
+  .summary-box {
+    padding: 1rem;
+    flex-direction: column;
+    text-align: center;
+  }
+  .summary-icon {
+    font-size: 1.75rem;
+    min-width: auto;
+  }
+  .summary-value {
+    font-size: 1.5rem;
   }
 }
 </style>

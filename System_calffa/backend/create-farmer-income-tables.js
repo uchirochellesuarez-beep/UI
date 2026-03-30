@@ -41,6 +41,9 @@ async function migrate() {
         total_expenses DECIMAL(12,2) DEFAULT 0,
         net_income DECIMAL(12,2) DEFAULT 0,
 
+        -- Status for President verification workflow
+        status ENUM('Pending', 'Eligible', 'Rejected') DEFAULT 'Pending',
+
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
 
@@ -78,6 +81,24 @@ async function migrate() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
     console.log('✅ farmer_income_pesticides table created');
+
+    // Audit log table for status changes
+    await conn.execute(`
+      CREATE TABLE IF NOT EXISTS income_status_audit_log (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        income_record_id INT UNSIGNED NOT NULL,
+        farmer_id INT UNSIGNED NOT NULL,
+        old_status VARCHAR(50),
+        new_status VARCHAR(50) NOT NULL,
+        changed_by INT UNSIGNED,
+        reason_notes TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        
+        FOREIGN KEY (income_record_id) REFERENCES farmer_income_records(id) ON DELETE CASCADE,
+        FOREIGN KEY (farmer_id) REFERENCES farmers(id) ON DELETE CASCADE
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+    console.log('✅ income_status_audit_log table created');
 
     console.log('\n🎉 All farmer income tables created successfully!');
   } catch (err) {

@@ -96,7 +96,7 @@
               <th>Name</th>
               <th>Type</th>
               <th>Barangay</th>
-              <th>Price</th>
+              <th>💰 Pricing</th>
               <th>Max Capacity</th>
               <th>Status</th>
               <th>Actions</th>
@@ -123,7 +123,18 @@
               <td>
                 <span class="barangay-badge">📍 {{ getBarangayName(machine.barangay_id) }}</span>
               </td>
-              <td>₱{{ formatNumber(machine.price_per_unit) }} {{ machine.unit_type }}</td>
+              <td>
+                <div class="price-display">
+                  <div class="price-row">
+                    <span class="price-label">👥 Member:</span>
+                    <span class="price-value">₱{{ formatNumber(machine.member_price || machine.price_per_unit) }} {{ machine.unit_type }}</span>
+                  </div>
+                  <div class="price-row">
+                    <span class="price-label">🚫 Non-Member:</span>
+                    <span class="price-value">₱{{ formatNumber(machine.non_member_price || (machine.price_per_unit * 1.25)) }} {{ machine.unit_type }}</span>
+                  </div>
+                </div>
+              </td>
               <td>
                 <span v-if="machine.max_capacity">{{ machine.max_capacity }} {{ machine.capacity_unit }}</span>
                 <span v-else>-</span>
@@ -165,7 +176,7 @@
             <tr>
               <th>Name</th>
               <th>Type</th>
-              <th>Price/Unit</th>
+              <th>💰 Pricing</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -178,7 +189,18 @@
                   {{ machine.machinery_type }}
                 </span>
               </td>
-              <td>₱{{ formatNumber(machine.price_per_unit) }}</td>
+              <td>
+                <div class="price-display">
+                  <div class="price-row">
+                    <span class="price-label">👥 Member:</span>
+                    <span class="price-value">₱{{ formatNumber(machine.member_price || machine.price_per_unit) }}</span>
+                  </div>
+                  <div class="price-row">
+                    <span class="price-label">🚫 Non-Member:</span>
+                    <span class="price-value">₱{{ formatNumber(machine.non_member_price || (machine.price_per_unit * 1.25)) }}</span>
+                  </div>
+                </div>
+              </td>
               <td>
                 <span :class="['status-badge', `status-${getStatusClass(machine.status)}`]">
                   {{ machine.status }}
@@ -428,9 +450,18 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label">Price per Unit *</label>
-                <input v-model.number="machineryForm.price_per_unit" type="number" step="0.01" min="0.01" class="form-input" required placeholder="e.g., 5000" />
+                <label class="form-label">💰 Member Price *</label>
+                <input v-model.number="machineryForm.member_price" type="number" step="0.01" min="0.01" class="form-input" required placeholder="e.g., 5000" />
+                <small class="form-hint">Price for barangay/association members</small>
               </div>
+              <div class="form-group">
+                <label class="form-label">� Non-Member Price *</label>
+                <input v-model.number="machineryForm.non_member_price" type="number" step="0.01" min="0.01" class="form-input" required placeholder="e.g., 6250" />
+                <small class="form-hint">Price for non-members (typically 20-30% higher)</small>
+              </div>
+            </div>
+
+            <div class="form-row">
               <div class="form-group">
                 <label class="form-label">Unit Type *</label>
                 <input v-model="machineryForm.unit_type" type="text" class="form-input" required placeholder="e.g., per hectare, per load" />
@@ -456,6 +487,40 @@
                 <option value="Under Maintenance">Under Maintenance</option>
                 <option value="Unavailable">Unavailable</option>
               </select>
+            </div>
+
+            <!-- Machinery Picture Upload -->
+            <div class="form-group">
+              <label class="form-label">📷 Machinery Picture</label>
+              <div class="picture-upload-section">
+                <div v-if="machineryForm.machinery_picture && machineryForm.machinery_picture.trim() !== ''" class="picture-preview">
+                  <img 
+                    :src="getImageUrl(machineryForm.machinery_picture)" 
+                    alt="Machinery preview" 
+                    class="preview-image"
+                    @error="handleImageError"
+                    @load="handleImageLoad"
+                  />
+                  <button type="button" @click.prevent="removeMachineryPicture()" class="btn-remove-picture">
+                    🗑️ Remove
+                  </button>
+                </div>
+                <div v-else class="picture-placeholder">
+                  <div class="placeholder-icon">🖼️</div>
+                  <p>No image uploaded</p>
+                </div>
+                <input 
+                  type="file" 
+                  ref="machineryPictureInput" 
+                  @change="handleMachineryPictureChange" 
+                  accept="image/*" 
+                  class="file-input-hidden"
+                />
+                <button type="button" @click.prevent="$refs.machineryPictureInput.click()" class="btn-upload-picture">
+                  ⬆️ Upload Picture
+                </button>
+              </div>
+              <small class="form-hint">JPG, PNG, GIF or WebP (Max 10MB)</small>
             </div>
 
             <div class="modal-actions">
@@ -574,9 +639,32 @@ export default {
 
     const machineryForm = ref({
       machinery_name: '', machinery_type: '', description: '',
-      price_per_unit: '', unit_type: '', max_capacity: '',
-      capacity_unit: '', status: 'Available', created_by: null, barangay_id: ''
+      member_price: '', non_member_price: '', price_per_unit: '', unit_type: '', max_capacity: '',
+      capacity_unit: '', status: 'Available', created_by: null, barangay_id: '', machinery_picture: ''
     })
+    
+    const currentPictureFile = ref(null)
+    const machineryPictureInput = ref(null)
+
+    // Helper function to construct correct image URL
+    const getImageUrl = (imagePath) => {
+      if (!imagePath) return ''
+      
+      // If it's a data URL (from file input), return as-is
+      if (imagePath.startsWith('data:')) {
+        return imagePath
+      }
+      
+      // If it's a server path, construct full backend URL
+      if (imagePath.startsWith('/uploads/')) {
+        // In development, construct the backend URL
+        const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+        return `${apiBaseUrl}${imagePath}`
+      }
+      
+      // Otherwise return as-is
+      return imagePath
+    }
 
     const inventory = computed(() => machineryStore.inventory)
     const bookings = computed(() => machineryStore.bookings)
@@ -674,11 +762,16 @@ export default {
             : machineryForm.value.barangay_id
         }
         
+        const memberPrice = parseFloat(machineryForm.value.member_price) || 0
+        const nonMemberPrice = parseFloat(machineryForm.value.non_member_price) || 0
+        
         const data = {
           machinery_name: machineryForm.value.machinery_name.trim(),
           machinery_type: machineryForm.value.machinery_type.trim(),
           description: machineryForm.value.description ? machineryForm.value.description.trim() : null,
-          price_per_unit: parseFloat(machineryForm.value.price_per_unit) || 0,
+          price_per_unit: memberPrice,  // For backward compatibility
+          member_price: memberPrice,
+          non_member_price: nonMemberPrice,
           unit_type: machineryForm.value.unit_type.trim(),
           max_capacity: machineryForm.value.max_capacity && machineryForm.value.max_capacity !== '' 
             ? parseFloat(machineryForm.value.max_capacity) 
@@ -692,7 +785,14 @@ export default {
         }
         
         console.log('Submitting machinery data:', data)
-        await machineryStore.addMachinery(data)
+        const result = await machineryStore.addMachinery(data)
+        
+        // Upload picture if one was selected
+        if (result && (result.id || result.machinery_id) && currentPictureFile.value) {
+          const machineId = result.id || result.machinery_id
+          await uploadMachineryPicture(machineId)
+        }
+        
         successMessage.value = 'Machinery added successfully!'
         closeModals()
         resetForm()
@@ -733,11 +833,16 @@ export default {
 
         validationError.value = ''
         
+        const memberPrice = parseFloat(machineryForm.value.member_price) || 0
+        const nonMemberPrice = parseFloat(machineryForm.value.non_member_price) || 0
+        
         const data = {
           machinery_name: machineryForm.value.machinery_name.trim(),
           machinery_type: machineryForm.value.machinery_type.trim(),
           description: machineryForm.value.description ? machineryForm.value.description.trim() : null,
-          price_per_unit: parseFloat(machineryForm.value.price_per_unit) || 0,
+          price_per_unit: memberPrice,  // For backward compatibility
+          member_price: memberPrice,
+          non_member_price: nonMemberPrice,
           unit_type: machineryForm.value.unit_type.trim(),
           max_capacity: machineryForm.value.max_capacity && machineryForm.value.max_capacity !== '' 
             ? parseFloat(machineryForm.value.max_capacity) 
@@ -751,6 +856,12 @@ export default {
         
         console.log('Updating machinery data:', data)
         await machineryStore.updateMachinery(machineryForm.value.id, data)
+        
+        // Upload picture if one was selected
+        if (currentPictureFile.value && machineryForm.value.id) {
+          await uploadMachineryPicture(machineryForm.value.id)
+        }
+        
         successMessage.value = 'Machinery updated successfully!'
         closeModals()
         resetForm()
@@ -802,8 +913,127 @@ export default {
     const resetForm = () => {
       machineryForm.value = {
         machinery_name: '', machinery_type: '', description: '',
-        price_per_unit: '', unit_type: '', max_capacity: '',
-        capacity_unit: '', status: 'Available', created_by: null, barangay_id: ''
+        member_price: '', non_member_price: '', price_per_unit: '', unit_type: '', max_capacity: '',
+        capacity_unit: '', status: 'Available', created_by: null, barangay_id: '', machinery_picture: ''
+      }
+      currentPictureFile.value = null
+      if (machineryPictureInput.value) {
+        machineryPictureInput.value.value = ''
+      }
+    }
+
+    const handleMachineryPictureChange = async (event) => {
+      try {
+        const file = event.target.files[0]
+        if (!file) return
+        
+        console.log('📸 Picture selected:', file.name, file.type, file.size, 'bytes');
+        
+        // Validate file size (10MB max)
+        if (file.size > 10 * 1024 * 1024) {
+          validationError.value = '⚠️ File size must be less than 10MB'
+          setTimeout(() => validationError.value = '', 5000)
+          return
+        }
+
+        // Validate file type
+        const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp']
+        if (!allowedTypes.includes(file.type)) {
+          validationError.value = '⚠️ Only JPEG, PNG, GIF, or WebP images are allowed'
+          setTimeout(() => validationError.value = '', 5000)
+          return
+        }
+
+        // Create preview
+        const reader = new FileReader()
+        reader.onload = (e) => {
+          console.log('🖼️ Preview created, size:', e.target.result.length, 'bytes');
+          machineryForm.value.machinery_picture = e.target.result
+        }
+        reader.onerror = (e) => {
+          console.error('❌ Error reading file:', e);
+          validationError.value = '⚠️ Error reading image file'
+          setTimeout(() => validationError.value = '', 5000)
+        }
+        reader.readAsDataURL(file)
+        
+        // Store file for later upload
+        currentPictureFile.value = file
+        console.log('✓ File ready for upload');
+      } catch (error) {
+        console.error('Error handling picture change:', error)
+        validationError.value = '⚠️ Error reading image file'
+        setTimeout(() => validationError.value = '', 5000)
+      }
+    }
+
+    const removeMachineryPicture = () => {
+      console.log('🗑️ Removing machinery picture...');
+      machineryForm.value.machinery_picture = '';
+      currentPictureFile.value = null;
+      if (machineryPictureInput.value) {
+        machineryPictureInput.value.value = '';
+      }
+      console.log('✓ Picture removed from form');
+    }
+
+    const handleImageError = (event) => {
+      console.warn('⚠️ Failed to load image:', event.target.src);
+      console.warn('This may be a CORS or file path issue');
+    }
+
+    const handleImageLoad = (event) => {
+      console.log('✅ Image loaded successfully:', event.target.src);
+    }
+
+    const uploadMachineryPicture = async (machineryId) => {
+      if (!currentPictureFile.value) {
+        console.log('No picture file to upload');
+        return true;
+      }
+      
+      try {
+        console.log('🖼️ Starting picture upload for machinery:', machineryId);
+        console.log('File:', currentPictureFile.value.name, currentPictureFile.value.size, 'bytes');
+        
+        const formData = new FormData();
+        formData.append('machinery_picture', currentPictureFile.value);
+        
+        const token = authStore.token;
+        if (!token) {
+          throw new Error('No authentication token found');
+        }
+        
+        const apiBaseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+        const uploadUrl = `${apiBaseUrl}/api/machinery/inventory/${machineryId}/picture`;
+        console.log('📤 Uploading to:', uploadUrl);
+        const response = await fetch(uploadUrl, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`
+          },
+          body: formData
+        });
+        
+        console.log('📥 Upload response status:', response.status);
+        
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.message || `Picture upload failed with status ${response.status}`);
+        }
+        
+        const uploadResult = await response.json();
+        console.log('✅ Upload successful:', uploadResult);
+        
+        currentPictureFile.value = null;
+        successMessage.value = '✅ Picture uploaded successfully!';
+        setTimeout(() => successMessage.value = '', 3000);
+        return true;
+      } catch (error) {
+        console.error('❌ Error uploading picture:', error);
+        validationError.value = `⚠️ Picture upload failed: ${error.message}`;
+        setTimeout(() => validationError.value = '', 5000);
+        return false;
       }
     }
 
@@ -852,9 +1082,12 @@ export default {
       pendingBookingsCount, totalRevenue, applyFilters, applyAdminFilters,
       filteredInventory, handleBarangayChange, isPresidentRole, userBarangayId,
       addMachinery, editMachinery, updateMachinery, deleteMachineryConfirm,
-      deleteMachinery, viewBooking, closeModals, clearError,
+      deleteMachinery, viewBooking, closeModals, clearError, loadData,
       getMachineryTypeClass, getStatusClass, getBookingStatusClass,
-      getBarangayName, formatNumber, formatDate, formatDateTime
+      getBarangayName, formatNumber, formatDate, formatDateTime,
+      handleMachineryPictureChange, removeMachineryPicture, uploadMachineryPicture,
+      handleImageError, handleImageLoad, machineryPictureInput, currentPictureFile, resetForm,
+      getImageUrl
     }
   }
 }
@@ -887,6 +1120,33 @@ export default {
 .farmer-info, .machinery-info { display: flex; flex-direction: column; gap: 4px; }
 .farmer-info small, .machinery-info small { color: #666; font-size: 12px; }
 .price-cell { font-weight: 600; color: #059669; }
+
+/* Pricing Display Styles */
+.price-display {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.price-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.price-label {
+  font-weight: 600;
+  color: #374151;
+  min-width: 90px;
+}
+
+.price-value {
+  font-weight: 700;
+  color: #059669;
+}
+
 .badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
 .badge-primary { background: #dbeafe; color: #1e40af; }
 .badge-warning { background: #fef3c7; color: #92400e; }
@@ -1052,5 +1312,101 @@ export default {
   display: flex;
   gap: 12px;
   margin-bottom: 20px;
+}
+
+/* Picture Upload Styles */
+.picture-upload-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #f9fafb;
+  border-radius: 8px;
+  border: 2px dashed #d1d5db;
+}
+
+.picture-preview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: #f9fafb;
+  border-radius: 8px;
+  border: 2px solid #e5e7eb;
+}
+
+.preview-image {
+  width: 100%;
+  max-width: 250px;
+  height: auto;
+  min-height: 150px;
+  border-radius: 8px;
+  object-fit: contain;
+  object-position: center;
+  border: 2px solid #d1d5db;
+  background: white;
+  display: block;
+}
+
+.picture-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  text-align: center;
+  color: #6b7280;
+}
+
+.placeholder-icon {
+  font-size: 48px;
+  margin-bottom: 8px;
+}
+
+.picture-placeholder p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.btn-upload-picture,
+.btn-remove-picture {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.btn-upload-picture {
+  background: #3b82f6;
+  color: white;
+  width: 100%;
+}
+
+.btn-upload-picture:hover {
+  background: #2563eb;
+}
+
+.btn-remove-picture {
+  background: #fee2e2;
+  color: #991b1b;
+  width: auto;
+}
+
+.btn-remove-picture:hover {
+  background: #fecaca;
+}
+
+.file-input-hidden {
+  display: none;
 }
 </style>

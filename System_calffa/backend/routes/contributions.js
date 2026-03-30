@@ -2,16 +2,41 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db');
 
-// GET /api/contributions - Get all contributions with filtering
+// Helper to get user barangay from token
+const getUserBarangayFromToken = (req) => {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return null;
+  
+  try {
+    const jwt = require('jsonwebtoken');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+    return decoded.barangay_id || null;
+  } catch (err) {
+    return null;
+  }
+};
+
+// Helper to get farmer's barangay
+const getFarmerBarangay = async (farmerId) => {
+  const [farmers] = await pool.execute(
+    'SELECT barangay_id FROM farmers WHERE id = ?',
+    [farmerId]
+  );
+  return farmers.length > 0 ? farmers[0].barangay_id : null;
+};
+
+// GET /api/contributions - Get all contributions with barangay filtering
 router.get('/', async (req, res) => {
   try {
     const { farmer_id, contribution_type, status, start_date, end_date, limit = 100 } = req.query;
+    const userBarangayId = getUserBarangayFromToken(req);
     
     let query = `
       SELECT 
         c.*,
         f.full_name,
         f.reference_number,
+        f.barangay_id,
         r.full_name as recorded_by_name
       FROM contributions c
       JOIN farmers f ON c.farmer_id = f.id
@@ -19,6 +44,12 @@ router.get('/', async (req, res) => {
       WHERE 1=1
     `;
     const params = [];
+    
+    // Barangay filtering - if user has a barangay, filter to only that barangay
+    if (userBarangayId) {
+      query += ' AND f.barangay_id = ?';
+      params.push(userBarangayId);
+    }
     
     if (farmer_id) {
       query += ' AND c.farmer_id = ?';
@@ -60,6 +91,16 @@ router.get('/', async (req, res) => {
 router.get('/farmer/:farmerId', async (req, res) => {
   try {
     const { farmerId } = req.params;
+    const userBarangayId = getUserBarangayFromToken(req);
+    
+    // Check if farmer belongs to user's barangay
+    const farmerBarangay = await getFarmerBarangay(farmerId);
+    if (userBarangayId && farmerBarangay !== userBarangayId) {
+      return res.status(403).json({ 
+        success: false, 
+        message: 'Access denied. Cannot view contributions for other barangays.' 
+      });
+    }
     
     const [contributions] = await pool.execute(
       `SELECT * FROM contributions 
@@ -89,6 +130,17 @@ router.post('/', async (req, res) => {
       recorded_by,
       status 
     } = req.body;
+    
+    const userBarangayId = getUserBarangayFromToken(req);
+    
+    // Check if farmer belongs to user's barangay
+    const farmerBarangay = await getFarmerBarangay(farmer_id);
+    if (userBarangayId && farmerBarangay !== userBarangayId) {
+      return res.status(403).json({ 
+        success: false, 
+        message: 'Access denied. Cannot record contributions for other barangays.' 
+      });
+    }
     
     if (!farmer_id || !contribution_date || !amount) {
       return res.status(400).json({ 

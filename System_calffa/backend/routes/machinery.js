@@ -2,6 +2,40 @@ const express = require('express');
 const router = express.Router();
 const pool = require('../db');
 const { verifyToken, verifyBookingBarangayAccess } = require('../middleware/auth');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+
+// Configure multer for machinery picture uploads
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    const uploadDir = path.join(__dirname, '../uploads/machinery');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, 'machinery-' + uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+const uploadMachineryPicture = multer({
+  storage: storage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: function (req, file, cb) {
+    const allowedTypes = /jpeg|jpg|jfif|png|gif|webp/;
+    const extname = allowedTypes.test(path.extname(file.originalname).toLowerCase());
+    const mimetype = allowedTypes.test(file.mimetype);
+    
+    if (mimetype && extname) {
+      return cb(null, true);
+    } else {
+      cb(new Error('Only image files (JPEG, PNG, GIF, WebP) are allowed!'));
+    }
+  }
+});
 
 // ========================================
 // MACHINERY INVENTORY ROUTES (Admin Only)
@@ -124,6 +158,78 @@ router.get('/inventory/:id', async (req, res) => {
   }
 });
 
+// POST /api/machinery/inventory/:id/picture - Upload machinery picture
+router.post('/inventory/:id/picture', verifyToken, uploadMachineryPicture.single('machinery_picture'), async (req, res) => {
+  try {
+    console.log('🖼️ Picture upload request received');
+    console.log('   Machinery ID:', req.params.id);
+    console.log('   File info:', req.file ? { name: req.file.filename, size: req.file.size, mimetype: req.file.mimetype } : 'NO FILE');
+    
+    const machineryId = parseInt(req.params.id);
+    
+    if (!machineryId) {
+      console.error('❌ Invalid machinery ID:', req.params.id);
+      return res.status(400).json({ success: false, message: 'Invalid machinery ID' });
+    }
+
+    if (!req.file) {
+      console.error('❌ No file uploaded');
+      return res.status(400).json({ success: false, message: 'No file uploaded' });
+    }
+
+    // Generate the URL path for the uploaded file
+    const machineryPicturePath = `/uploads/machinery/${req.file.filename}`;
+    console.log('📁 New picture path:', machineryPicturePath);
+
+    // Get old picture to delete if exists
+    console.log('🔍 Fetching old picture from database...');
+    const [oldData] = await pool.execute(
+      'SELECT machinery_picture FROM machinery_inventory WHERE id = ?',
+      [machineryId]
+    );
+    console.log('   Old picture data:', oldData);
+
+    if (oldData.length > 0 && oldData[0].machinery_picture) {
+      // Remove leading slash from the stored path, then construct full path
+      const relativePath = oldData[0].machinery_picture.replace(/^\//, '');
+      const oldImagePath = path.join(__dirname, '..', relativePath);
+      console.log('🗑️ Attempting to delete old picture:', oldImagePath);
+      if (fs.existsSync(oldImagePath)) {
+        fs.unlinkSync(oldImagePath);
+        console.log('✓ Old picture deleted');
+      } else {
+        console.log('⚠️ Old picture file not found:', oldImagePath);
+      }
+    }
+
+    // Update database
+    console.log('🔄 Updating database with new picture path...');
+    const [result] = await pool.execute(
+      'UPDATE machinery_inventory SET machinery_picture = ? WHERE id = ?',
+      [machineryPicturePath, machineryId]
+    );
+    console.log('   Update result:', { affectedRows: result.affectedRows, changedRows: result.changedRows });
+
+    if (result.affectedRows === 0) {
+      console.error('❌ Machinery not found for ID:', machineryId);
+      return res.status(404).json({ success: false, message: 'Machinery not found' });
+    }
+
+    console.log(`✅ Machinery picture uploaded for machinery ${machineryId}: ${machineryPicturePath}`);
+
+    res.json({
+      success: true,
+      message: 'Machinery picture uploaded successfully',
+      machinery_picture: machineryPicturePath,
+      machinery_id: machineryId
+    });
+  } catch (error) {
+    console.error('❌ Error uploading machinery picture:', error.message);
+    console.error('   Stack:', error.stack);
+    res.status(500).json({ success: false, message: 'Failed to upload machinery picture', error: error.message });
+  }
+});
+
 // POST /api/machinery/inventory - Add new machinery (Admin or President only)
 router.post('/inventory', async (req, res) => {
   try {
@@ -219,11 +325,13 @@ router.post('/inventory', async (req, res) => {
     
     const [result] = await pool.execute(
       `INSERT INTO machinery_inventory 
-       (machinery_name, machinery_type, description, price_per_unit, unit_type, 
+       (machinery_name, machinery_type, description, price_per_unit, member_price, non_member_price, unit_type, 
         max_capacity, capacity_unit, status, created_by, barangay_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [machinery_name, machinery_type, description, price_per_unit, unit_type, 
-       max_capacity, capacity_unit, status, userId, finalBarangayId]
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [machinery_name, machinery_type, description, price_per_unit, 
+       req.body.member_price || price_per_unit, 
+       req.body.non_member_price || (price_per_unit * 1.25), 
+       unit_type, max_capacity, capacity_unit, status, userId, finalBarangayId]
     );
     
     console.log('✅ Machinery added successfully! ID:', result.insertId);
@@ -296,6 +404,8 @@ router.put('/inventory/:id', async (req, res) => {
       machinery_type,
       description,
       price_per_unit,
+      member_price,
+      non_member_price,
       unit_type,
       max_capacity,
       capacity_unit,
@@ -324,11 +434,13 @@ router.put('/inventory/:id', async (req, res) => {
     const [result] = await pool.execute(
       `UPDATE machinery_inventory 
        SET machinery_name = ?, machinery_type = ?, description = ?, 
-           price_per_unit = ?, unit_type = ?, max_capacity = ?, 
+           price_per_unit = ?, member_price = ?, non_member_price = ?, unit_type = ?, max_capacity = ?, 
            capacity_unit = ?, status = ?, barangay_id = ?
        WHERE id = ?`,
-      [machinery_name, machinery_type, description, price_per_unit, unit_type, 
-       max_capacity, capacity_unit, status, barangay_id || currentBarangayId, id]
+      [machinery_name, machinery_type, description, price_per_unit, 
+       member_price || price_per_unit, 
+       non_member_price || (price_per_unit * 1.25),
+       unit_type, max_capacity, capacity_unit, status, barangay_id || currentBarangayId, id]
     );
     
     if (result.affectedRows === 0) {
@@ -561,8 +673,21 @@ router.delete('/operators/:id', async (req, res) => {
 // ========================================
 
 // Helper function to calculate booking price
-const calculateBookingPrice = (machinery, areaSize, areaUnit) => {
-  const pricePerUnit = parseFloat(machinery.price_per_unit);
+const calculateBookingPrice = (machinery, areaSize, areaUnit, membershipStatus = 'member') => {
+  // Determine which price to use based on membership status
+  let pricePerUnit;
+  
+  if (membershipStatus === 'non-member' && machinery.non_member_price) {
+    // Use non-member price if available and user is non-member
+    pricePerUnit = parseFloat(machinery.non_member_price);
+  } else if (machinery.member_price) {
+    // Use member price (default for members)
+    pricePerUnit = parseFloat(machinery.member_price);
+  } else {
+    // Fallback to price_per_unit for backward compatibility
+    pricePerUnit = parseFloat(machinery.price_per_unit);
+  }
+  
   const size = parseFloat(areaSize);
   
   // Validate that booking unit matches machinery capacity unit
@@ -938,9 +1063,9 @@ router.post('/bookings', async (req, res) => {
     
     console.log('✅ Validation passed. Getting farmer and machinery details...');
     
-    // Get farmer's barangay
+    // Get farmer's barangay AND membership status
     const [farmer] = await pool.execute(
-      'SELECT barangay_id FROM farmers WHERE id = ?',
+      'SELECT barangay_id, membership_status FROM farmers WHERE id = ?',
       [farmer_id]
     );
     
@@ -952,6 +1077,7 @@ router.post('/bookings', async (req, res) => {
     }
 
     const barangayId = farmer[0].barangay_id;
+    const membershipStatus = farmer[0].membership_status || 'member';
     
     // Check for outstanding balance from completed bookings
     const [unpaidBookings] = await pool.execute(
@@ -1004,10 +1130,10 @@ router.post('/bookings', async (req, res) => {
       });
     }
     
-    // Calculate total price
+    // Calculate total price based on membership status
     let totalPrice;
     try {
-      totalPrice = calculateBookingPrice(machinery[0], area_size, area_unit);
+      totalPrice = calculateBookingPrice(machinery[0], area_size, area_unit, membershipStatus);
     } catch (error) {
       return res.status(400).json({ 
         success: false, 

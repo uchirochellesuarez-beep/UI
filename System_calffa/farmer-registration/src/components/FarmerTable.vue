@@ -71,38 +71,39 @@
       </div>
 
       <!-- Table for selected role -->
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse">
+      <div class="overflow-x-auto" style="max-height: 600px; overflow-y: auto;">
+        <table class="w-full border-collapse text-sm">
           <thead>
             <tr class="bg-green-50">
-              <th class="border border-gray-300 px-4 py-3 text-center font-semibold text-gray-700">Photo</th>
-              <th class="border border-gray-300 px-4 py-3 text-left font-semibold text-gray-700">Reference #</th>
-              <th class="border border-gray-300 px-4 py-3 text-left font-semibold text-gray-700">Full Name</th>
-              <th class="border border-gray-300 px-4 py-3 text-left font-semibold text-gray-700">Date of Birth</th>
-              <th class="border border-gray-300 px-4 py-3 text-left font-semibold text-gray-700">Address</th>
-              <th class="border border-gray-300 px-4 py-3 text-left font-semibold text-gray-700">Phone</th>
-              <th class="border border-gray-300 px-4 py-3 text-left font-semibold text-gray-700">Education</th>
-              <th class="border border-gray-300 px-4 py-3 text-left font-semibold text-gray-700">Role</th>
-              <th class="border border-gray-300 px-4 py-3 text-left font-semibold text-gray-700">Registered</th>
-              <th class="border border-gray-300 px-4 py-3 text-left font-semibold text-gray-700">Status</th>
-              <th class="border border-gray-300 px-4 py-3 text-center font-semibold text-gray-700">Actions</th>
+              <th class="border border-gray-300 px-2 py-2 text-center text-xs font-semibold text-gray-700">Photo</th>
+              <th class="border border-gray-300 px-2 py-2 text-left text-xs font-semibold text-gray-700">Ref #</th>
+              <th class="border border-gray-300 px-2 py-2 text-left text-xs font-semibold text-gray-700">Name</th>
+              <th class="border border-gray-300 px-2 py-2 text-left text-xs font-semibold text-gray-700">DOB</th>
+              <th class="border border-gray-300 px-2 py-2 text-left text-xs font-semibold text-gray-700">Address</th>
+              <th class="border border-gray-300 px-2 py-2 text-left text-xs font-semibold text-gray-700">Phone</th>
+              <th class="border border-gray-300 px-2 py-2 text-left text-xs font-semibold text-gray-700">Education</th>
+              <th class="border border-gray-300 px-2 py-2 text-left text-xs font-semibold text-gray-700">Role</th>
+              <th class="border border-gray-300 px-2 py-2 text-left text-xs font-semibold text-gray-700">Member Status</th>
+              <th class="border border-gray-300 px-2 py-2 text-left text-xs font-semibold text-gray-700">Registered</th>
+              <th class="border border-gray-300 px-2 py-2 text-left text-xs font-semibold text-gray-700">Status</th>
+              <th class="border border-gray-300 px-2 py-2 text-center text-xs font-semibold text-gray-700">Actions</th>
             </tr>
           </thead>
           <tbody>
             <tr v-if="currentRoleFarmers.length === 0">
-              <td colspan="11" class="border border-gray-300 px-4 py-8 text-center text-gray-500">
+              <td colspan="12" class="border border-gray-300 px-2 py-2 text-center text-xs text-gray-500">
                 No {{ activeRole }}s registered yet.
               </td>
             </tr>
             <tr v-for="farmer in currentRoleFarmers" :key="farmer.id" class="hover:bg-gray-50 transition-colors">
-              <td class="border border-gray-300 px-4 py-3 text-center">
+              <td class="border border-gray-300 px-2 py-2 text-center">
                 <div class="flex flex-col items-center gap-1">
                   <div class="relative">
                     <img 
                       v-if="farmer.profile_picture" 
-                      :src="`http://localhost:3000${farmer.profile_picture}`" 
+                      :src="getProfilePictureUrl(farmer.profile_picture)" 
                       alt="Profile" 
-                      class="w-12 h-12 rounded-full object-cover border-2 border-green-500"
+                      class="w-8 h-8 rounded-full object-cover border border-green-500"
                     />
                     <div v-else class="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-lg">
                       👤
@@ -121,8 +122,8 @@
                   </div>
                 </div>
               </td>
-              <td class="border border-gray-300 px-4 py-3">{{ farmer.reference_number }}</td>
-              <td class="border border-gray-300 px-4 py-3">
+              <td class="border border-gray-300 px-2 py-2">{{ farmer.reference_number }}</td>
+              <td class="border border-gray-300 px-2 py-2">
                 <input 
                   v-if="editingId === farmer.id"
                   v-model="editForm.full_name"
@@ -183,7 +184,7 @@
               </td>
               <td class="border border-gray-300 px-4 py-3">
                 <select 
-                  v-if="editingId === farmer.id && farmer.role !== 'admin'"
+                  v-if="editingId === farmer.id && farmer.role !== 'admin' && (farmer.membership_status || 'member') !== 'non-member'"
                   v-model="editForm.role"
                   class="edit-input"
                 >
@@ -198,6 +199,24 @@
                   <option value="agriculturist">Agriculturist</option>
                 </select>
                 <span v-else class="role-badge" :class="farmer.role">{{ farmer.role }}</span>
+              </td>
+              <td class="border border-gray-300 px-4 py-3">
+                <select 
+                  v-if="editingId === farmer.id"
+                  v-model="editForm.membership_status"
+                  class="edit-input"
+                >
+                  <option value="member">✓ Member</option>
+                  <option value="non-member">✗ Non-Member</option>
+                </select>
+                <span v-else>
+                  <span v-if="(farmer.membership_status || 'member') === 'member'" class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                    ✓ Member
+                  </span>
+                  <span v-else class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                    ✗ Non-Member
+                  </span>
+                </span>
               </td>
               <td class="border border-gray-300 px-4 py-3">{{ formatDate(farmer.registered_on) }}</td>
               <td class="border border-gray-300 px-4 py-3">
@@ -259,7 +278,7 @@
           <div class="flex flex-col items-center mb-6">
             <img 
               v-if="selectedFarmer.profile_picture" 
-              :src="`http://localhost:3000${selectedFarmer.profile_picture}`" 
+              :src="getProfilePictureUrl(selectedFarmer.profile_picture)" 
               alt="Profile Picture" 
               class="w-32 h-32 rounded-full object-cover border-4 border-green-500 shadow-lg"
             />
@@ -334,7 +353,7 @@
               />
               <img 
                 v-else-if="selectedFarmer.profile_picture" 
-                :src="`http://localhost:3000${selectedFarmer.profile_picture}`" 
+                :src="getProfilePictureUrl(selectedFarmer.profile_picture)" 
                 alt="Current" 
                 class="w-40 h-40 rounded-full object-cover border-4 border-gray-300"
               />
@@ -420,6 +439,7 @@ const editForm = ref({
   phone_number: '',
   educational_status: '',
   role: '',
+  membership_status: 'member',
   barangay_id: null
 })
 
@@ -434,6 +454,20 @@ const selectedProfilePicture = ref(null)
 const profilePicturePreview = ref(null)
 const uploadError = ref('')
 const uploading = ref(false)
+
+// Helper function to get correct profile picture URL
+// Handles both external Google URLs and local uploaded pictures
+const getProfilePictureUrl = (profilePicture) => {
+  if (!profilePicture) return null
+  // Check if it's already a full URL (Google profile pictures start with https://)
+  if (profilePicture.startsWith('http://') || profilePicture.startsWith('https://')) {
+    return profilePicture
+  }
+  // For local uploads (starts with /uploads/), return as-is
+  // The /uploads path is proxied to the backend via Vite in development
+  // and served directly by the backend in production
+  return profilePicture
+}
 
 // Use farmers from props if provided, otherwise use internalFarmers
 const displayFarmers = computed(() => {
@@ -485,6 +519,7 @@ const startEdit = (farmer) => {
     phone_number: farmer.phone_number,
     educational_status: farmer.educational_status || '',
     role: farmer.role,
+    membership_status: farmer.membership_status || 'member',
     barangay_id: farmer.barangay_id || null
   }
 }
@@ -498,6 +533,7 @@ const cancelEdit = () => {
     phone_number: '',
     educational_status: '',
     role: '',
+    membership_status: 'member',
     barangay_id: null
   }
 }
@@ -540,6 +576,21 @@ const saveEdit = async (farmer) => {
       if (!roleResponse.ok) throw new Error('Failed to update role')
     }
 
+    // Update membership status if changed
+    if (editForm.value.membership_status !== farmer.membership_status) {
+      const token = authStore.token
+      const statusResponse = await fetch(`/api/farmers/${farmer.id}/membership-status`, {
+        method: 'PUT',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Bearer ${token}` : ''
+        },
+        body: JSON.stringify({ membership_status: editForm.value.membership_status })
+      })
+      
+      if (!statusResponse.ok) throw new Error('Failed to update membership status')
+    }
+
     // Update local data
     const index = internalFarmers.value.findIndex(f => f.id === farmer.id)
     if (index !== -1) {
@@ -547,6 +598,7 @@ const saveEdit = async (farmer) => {
         ...internalFarmers.value[index],
         ...updateData,
         role: editForm.value.role,
+        membership_status: editForm.value.membership_status,
         barangay_id: editForm.value.barangay_id,
         barangay_name: barangayName
       }
