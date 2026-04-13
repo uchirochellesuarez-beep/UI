@@ -460,4 +460,63 @@ export default {
     padding: 1rem;
   }
 }
+
+/* Dashboard theme override */
+.loan-ai-assessment-page {
+  background: linear-gradient(145deg, #0f1712 0%, #132119 22%, #1a2b20 45%, #243b2c 72%, #2f4a38 100%) !important;
+  color: #eefde6;
+}
+
+.page-header,
+.barangay-selector,
+.farmer-selector,
+.settings-section,
+.farmer-results,
+.info-card,
+.alert,
+.card {
+  background: rgba(28, 42, 33, 0.92) !important;
+  border: 1px solid rgba(190, 235, 203, 0.14) !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.30), inset 1px 1px 0 rgba(255,255,255,0.05) !important;
+  color: #eefde6 !important;
+}
+
+.page-header h2,
+.info-card h6,
+.barangay-selector label,
+.farmer-selector label { color: #eefde6 !important; }
+
+.page-header .text-muted,
+.info-card ul li,
+.text-muted,
+.list-group-item,
+.alert { color: rgba(220, 238, 211, 0.78) !important; }
+
+.nav-tabs {
+  border-bottom-color: rgba(190, 235, 203, 0.2) !important;
+}
+
+.nav-tabs .nav-link {
+  color: rgba(220, 238, 211, 0.78) !important;
+  background: rgba(255,255,255,0.05) !important;
+  border-color: rgba(190, 235, 203, 0.14) !important;
+}
+
+.nav-tabs .nav-link.active {
+  color: #34d399 !important;
+  background: rgba(28, 42, 33, 0.95) !important;
+  border-bottom-color: rgba(28, 42, 33, 0.95) !important;
+}
+
+.form-control,
+select,
+input {
+  background: rgba(0,0,0,0.24) !important;
+  color: #eefde6 !important;
+  border-color: rgba(190, 235, 203, 0.24) !important;
+}
+
+.list-group-item:hover {
+  background-color: rgba(74, 222, 128, 0.07) !important;
+}
 </style>

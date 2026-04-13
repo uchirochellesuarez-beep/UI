@@ -1,6 +1,6 @@
 <template>
   <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-    <h2 class="text-2xl font-bold text-gray-800 mb-4">✅ Registered Members</h2>
+    <h2 class="text-2xl font-bold mb-4" style="color: #000000;">✅ Registered Members</h2>
     
     <div v-if="displayLoading" class="text-center py-8 text-gray-500">
       Loading members...
@@ -72,7 +72,21 @@
 
       <!-- Table for selected role -->
       <div class="overflow-x-auto" style="max-height: 600px; overflow-y: auto;">
-        <table class="w-full border-collapse text-sm">
+        <table class="members-table w-full border-collapse text-sm">
+          <colgroup>
+            <col style="width: 92px;" />
+            <col style="width: 140px;" />
+            <col style="width: 220px;" />
+            <col style="width: 130px;" />
+            <col style="width: 200px;" />
+            <col style="width: 150px;" />
+            <col style="width: 175px;" />
+            <col style="width: 140px;" />
+            <col style="width: 150px;" />
+            <col style="width: 130px;" />
+            <col style="width: 120px;" />
+            <col style="width: 220px;" />
+          </colgroup>
           <thead>
             <tr class="bg-green-50">
               <th class="border border-gray-300 px-2 py-2 text-center text-xs font-semibold text-gray-700">Photo</th>
@@ -231,32 +245,32 @@
                 <div class="flex gap-2 justify-center">
                   <template v-if="editingId === farmer.id">
                     <button @click="saveEdit(farmer)" class="px-3 py-1 bg-green-100 text-green-700 rounded hover:bg-green-200 transition text-sm">
-                      ✓ Save
+                      Save
                     </button>
                     <button @click="cancelEdit" class="px-3 py-1 bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition text-sm">
-                      ✕ Cancel
+                      Cancel
                     </button>
                   </template>
                   <template v-else>
                     <button @click="viewDetails(farmer)" class="px-3 py-1 bg-purple-100 text-purple-700 rounded hover:bg-purple-200 transition text-sm">
-                      👁️ View
+                      View
                     </button>
                     <button @click="startEdit(farmer)" class="px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition text-sm">
-                      ✏️ Edit
+                      Edit
                     </button>
                     <button 
                       v-if="farmer.role !== 'admin'"
                       @click="deleteFarmer(farmer)" 
                       class="px-3 py-1 bg-red-100 text-red-700 rounded hover:bg-red-200 transition text-sm"
                     >
-                      🗑️ Delete
+                      Delete
                     </button>
                     <span 
                       v-else
                       class="px-3 py-1 bg-gray-100 text-gray-400 rounded text-sm cursor-not-allowed"
                       title="Admin accounts cannot be deleted"
                     >
-                      🔒 Protected
+                      Protected
                     </span>
                   </template>
                 </div>
@@ -271,7 +285,7 @@
     <div v-if="showDetailsModal" class="modal-overlay" @click="closeDetailsModal">
       <div class="modal-content" @click.stop>
         <div class="modal-header">
-          <h3 class="text-2xl font-bold text-gray-800">👤 Member Details</h3>
+          <h3 class="modal-title">Member Details</h3>
           <button @click="closeDetailsModal" class="text-gray-400 hover:text-gray-600 text-3xl">&times;</button>
         </div>
         <div class="modal-body" v-if="selectedFarmer">
@@ -280,12 +294,13 @@
               v-if="selectedFarmer.profile_picture" 
               :src="getProfilePictureUrl(selectedFarmer.profile_picture)" 
               alt="Profile Picture" 
-              class="w-32 h-32 rounded-full object-cover border-4 border-green-500 shadow-lg"
+              class="rounded-full object-cover border-4 border-green-500 shadow-lg"
+              style="width: 100px; height: 100px; min-width: 100px; min-height: 100px;"
             />
-            <div v-else class="w-32 h-32 rounded-full bg-gray-200 flex items-center justify-center text-gray-400 text-5xl border-4 border-gray-300">
+            <div v-else class="rounded-full bg-gray-200 flex items-center justify-center text-gray-400 text-2xl border-4 border-gray-300" style="width: 100px; height: 100px; min-width: 100px; min-height: 100px;">
               👤
             </div>
-            <h4 class="text-xl font-bold text-gray-800 mt-4">{{ selectedFarmer.full_name }}</h4>
+            <h4 class="member-name">{{ selectedFarmer.full_name }}</h4>
             <span class="role-badge mt-2" :class="selectedFarmer.role">{{ selectedFarmer.role }}</span>
           </div>
           <div class="details-grid">
@@ -763,6 +778,28 @@ table {
   border-collapse: collapse;
 }
 
+.members-table {
+  min-width: 1840px;
+}
+
+.members-table th,
+.members-table td {
+  color: #000000 !important;
+  text-align: center !important;
+}
+
+.members-table td:last-child .flex {
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.members-table td:last-child .flex button,
+.members-table td:last-child .flex span {
+  width: 100%;
+  text-align: center;
+}
+
 .role-tabs {
   display: flex;
   gap: 8px;
@@ -880,13 +917,17 @@ table {
 }
 
 .modal-content {
-  background: white;
+  background: linear-gradient(145deg, rgba(5, 46, 22, 0.82), rgba(20, 83, 45, 0.78));
+  border: 1px solid rgba(74, 222, 128, 0.35);
   border-radius: 16px;
   max-width: 600px;
   width: 100%;
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), inset 1px 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  color: #ffffff;
 }
 
 .modal-header {
@@ -894,7 +935,36 @@ table {
   justify-content: space-between;
   align-items: center;
   padding: 24px;
-  border-bottom: 2px solid #f3f4f6;
+  border-bottom: 1px solid rgba(74, 222, 128, 0.3);
+}
+
+.modal-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffffff !important;
+  letter-spacing: 0.4px;
+}
+
+.modal-header button {
+  color: rgba(255, 255, 255, 0.7) !important;
+  font-size: 28px;
+  line-height: 1;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.modal-header button:hover {
+  color: #ffffff !important;
+}
+
+.member-name {
+  font-size: 20px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 12px;
+  letter-spacing: 0.2px;
 }
 
 .modal-body {
@@ -906,12 +976,13 @@ table {
   justify-content: flex-end;
   gap: 12px;
   padding: 24px;
-  border-top: 2px solid #f3f4f6;
+  border-top: 1px solid rgba(74, 222, 128, 0.3);
 }
 
 .details-grid {
   display: grid;
-  gap: 16px;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 24px;
 }
 
 .detail-item {
@@ -921,17 +992,19 @@ table {
 }
 
 .detail-label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #6b7280;
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(187, 247, 208, 0.9);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.8px;
+  margin-bottom: 2px;
 }
 
 .detail-value {
-  font-size: 16px;
-  color: #111827;
+  font-size: 14px;
+  color: #ffffff;
   font-weight: 500;
+  line-height: 1.5;
 }
 
 .btn-primary {
@@ -957,9 +1030,9 @@ table {
 
 .btn-secondary {
   padding: 10px 20px;
-  background: #f3f4f6;
-  color: #374151;
-  border: none;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 8px;
   font-weight: 600;
   cursor: pointer;
@@ -967,6 +1040,6 @@ table {
 }
 
 .btn-secondary:hover {
-  background: #e5e7eb;
+  background: rgba(255, 255, 255, 0.22);
 }
 </style>

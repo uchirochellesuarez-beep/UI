@@ -20,11 +20,12 @@ import Sidebar from '../components/Sidebar.vue'
 .authenticated-layout {
   display: flex;
   min-height: 100vh;
-  background-color: #ffffff; /* white background */
+  height: 100vh;
+  background: transparent;
   position: relative;
   width: 100%;
   overflow-x: hidden; /* Prevent horizontal scroll */
-  overflow-y: auto;
+  overflow-y: hidden;
 }
 
 .authenticated-layout .backdrop-dashboard {
@@ -42,27 +43,30 @@ import Sidebar from '../components/Sidebar.vue'
   flex: 1;
   margin-left: 260px; /* Sidebar width */
   min-height: 100vh;
+  height: 100vh;
   transition: margin-left 0.3s ease;
   display: flex;
   flex-direction: column;
   width: calc(100% - 260px);
   position: relative;
   z-index: 2;
-  overflow-y: auto;
+  overflow-y: hidden;
   overflow-x: hidden;
 }
 
 /* Main content area - accounts for header (header is 70px) */
 .main-content {
   flex: 1;
+  height: 100vh;
   padding: 1.5rem;
   padding-top: calc(70px + 1.5rem); /* Top header height (70px) + top padding */
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+  overflow-y: auto;
   overflow-x: hidden;
   min-height: calc(100vh - 70px); /* Full height minus header */
-  background: #ffffff;
+  background: transparent;
   position: relative;
   z-index: 2;
 }

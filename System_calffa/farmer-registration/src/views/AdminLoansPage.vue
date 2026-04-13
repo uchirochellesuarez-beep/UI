@@ -8,49 +8,63 @@
     <!-- Loan Statistics -->
     <div class="stats-grid">
       <div class="stat-card pending">
-        <div class="stat-icon">⏳</div>
+        <div class="stat-icon">
+          <img :src="pendingApplicationsIcon" alt="" class="stat-icon-image" aria-hidden="true" />
+        </div>
         <div class="stat-content">
           <div class="stat-value">{{ stats.pending }}</div>
           <div class="stat-label">Pending Applications</div>
         </div>
       </div>
       <div class="stat-card approved">
-        <div class="stat-icon">✓</div>
+        <div class="stat-icon">
+          <img :src="approvedLoansIcon" alt="" class="stat-icon-image" aria-hidden="true" />
+        </div>
         <div class="stat-content">
           <div class="stat-value">{{ stats.approved }}</div>
           <div class="stat-label">Approved Loans</div>
         </div>
       </div>
       <div class="stat-card active">
-        <div class="stat-icon">💳</div>
+        <div class="stat-icon">
+          <img :src="partialPaidIcon" alt="" class="stat-icon-image" aria-hidden="true" />
+        </div>
         <div class="stat-content">
           <div class="stat-value">{{ stats.active }}</div>
           <div class="stat-label">Partial Paid</div>
         </div>
       </div>
       <div class="stat-card" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%); color: white;">
-        <div class="stat-icon">⚠️</div>
+        <div class="stat-icon">
+          <img :src="overdueLoansIcon" alt="" class="stat-icon-image" aria-hidden="true" />
+        </div>
         <div class="stat-content">
           <div class="stat-value">{{ stats.overdue }}</div>
           <div class="stat-label">Overdue Loans</div>
         </div>
       </div>
       <div class="stat-card paid">
-        <div class="stat-icon">✅</div>
+        <div class="stat-icon">
+          <img :src="fullPaidIcon" alt="" class="stat-icon-image" aria-hidden="true" />
+        </div>
         <div class="stat-content">
           <div class="stat-value">{{ stats.paid }}</div>
           <div class="stat-label">Full Paid</div>
         </div>
       </div>
       <div class="stat-card rejected">
-        <div class="stat-icon">✗</div>
+        <div class="stat-icon">
+          <img :src="rejectedApplicationsIcon" alt="" class="stat-icon-image" aria-hidden="true" />
+        </div>
         <div class="stat-content">
           <div class="stat-value">{{ stats.rejected }}</div>
           <div class="stat-label">Rejected Applications</div>
         </div>
       </div>
       <div class="stat-card total">
-        <div class="stat-icon">💵</div>
+        <div class="stat-icon">
+          <img :src="totalLoanAmountIcon" alt="" class="stat-icon-image" aria-hidden="true" />
+        </div>
         <div class="stat-content">
           <div class="stat-value">₱{{ stats.totalAmount.toLocaleString() }}</div>
           <div class="stat-label">Total Loan Amount</div>
@@ -109,18 +123,30 @@
     <div class="card">
       <div class="table-container">
         <table class="loans-table">
+          <colgroup>
+            <col class="col-name" />
+            <col class="col-amount" />
+            <col class="col-purpose" />
+            <col class="col-payer" />
+            <col class="col-date" />
+            <col class="col-date" />
+            <col class="col-date" />
+            <col class="col-term" />
+            <col class="col-status" />
+            <col class="col-actions" />
+          </colgroup>
           <thead>
             <tr>
-              <th>Farmer Name</th>
-              <th>Amount</th>
-              <th>Purpose</th>
-              <th>Payer Status</th>
-              <th>Application Date</th>
-              <th>Approved Date</th>
-              <th>Last Payment Date</th>
-              <th>Payment Term</th>
-              <th>Status</th>
-              <th>Actions</th>
+              <th class="th-name">Farmer Name</th>
+              <th class="th-amount">Amount</th>
+              <th class="th-purpose">Purpose</th>
+              <th class="th-payer">Payer Status</th>
+              <th class="th-date">Application Date</th>
+              <th class="th-date">Approved Date</th>
+              <th class="th-date">Last Payment Date</th>
+              <th class="th-term">Payment Term</th>
+              <th class="th-status">Status</th>
+              <th class="th-actions">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -131,12 +157,12 @@
               <td colspan="10" class="empty-cell">No loans found</td>
             </tr>
             <tr v-else v-for="loan in filteredLoans" :key="loan.id" :data-loan-id="loan.id" :class="{ 'notification-highlight-row': highlightedLoanId == loan.id }">
-              <td>{{ loan.full_name }}</td>
-              <td class="amount">
+              <td class="td-name">{{ loan.full_name }}</td>
+              <td class="td-amount amount">
                 ₱{{ (loan.status === 'active' ? (loan.remaining_balance || 0) : loan.loan_amount).toLocaleString() }}
               </td>
-              <td>{{ formatPurpose(loan.loan_purpose) }}</td>
-              <td>
+              <td class="td-purpose">{{ formatPurpose(loan.loan_purpose) }}</td>
+              <td class="td-payer">
                 <div v-if="getPayerAssessment(loan.farmer_id)" class="payer-cell">
                   <div :class="['payer-badge', getPayerAssessment(loan.farmer_id).assessment.riskLevel.toLowerCase()]">
                     <span class="payer-icon">{{ getPayerAssessmentIcon(getPayerAssessment(loan.farmer_id).assessment.classification) }}</span>
@@ -157,16 +183,16 @@
                   <span>⏳ Loading...</span>
                 </div>
               </td>
-              <td>{{ formatDate(loan.application_date) }}</td>
-              <td>{{ formatDate(loan.approval_date) }}</td>
-              <td>{{ formatDate(loan.last_payment_date) }}</td>
-              <td>{{ loan.payment_term }} months</td>
-              <td>
+              <td class="td-date">{{ formatDate(loan.application_date) }}</td>
+              <td class="td-date">{{ formatDate(loan.approval_date) }}</td>
+              <td class="td-date">{{ formatDate(loan.last_payment_date) }}</td>
+              <td class="td-term">{{ loan.payment_term }} months</td>
+              <td class="td-status">
                 <span :class="['status-badge', loan.status]">
                   {{ loan.status }}
                 </span>
               </td>
-              <td>
+              <td class="td-actions">
                 <div class="action-buttons">
                   <button
                     v-if="loan.status === 'pending'"
@@ -542,6 +568,13 @@
 import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '../stores/authStore'
+import pendingApplicationsIcon from '../assets/loan-stats/pending-applications.svg'
+import approvedLoansIcon from '../assets/loan-stats/approved-loans.svg'
+import partialPaidIcon from '../assets/loan-stats/partial-paid.svg'
+import overdueLoansIcon from '../assets/loan-stats/overdue-loans.svg'
+import fullPaidIcon from '../assets/loan-stats/full-paid.svg'
+import rejectedApplicationsIcon from '../assets/loan-stats/rejected-applications.svg'
+import totalLoanAmountIcon from '../assets/loan-stats/total-loan-amount.svg'
 
 const authStore = useAuthStore()
 const route = useRoute()
@@ -627,9 +660,9 @@ const filteredLoans = computed(() => {
 const pageTitle = computed(() => {
   const userRole = authStore.currentUser?.role;
   if (userRole === 'president') {
-    return '💰 Treasurer Loan Approvals';
+    return 'Treasurer Loan Approvals';
   }
-  return '💰 Loan Management';
+  return 'Loan Management';
 })
 
 const pageSubtitle = computed(() => {
@@ -1121,19 +1154,52 @@ onUnmounted(() => {
 }
 
 .page-header {
-  margin-bottom: 2rem;
+  margin-bottom: 2.4rem;
+  padding: 1.2rem 1.4rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  border-radius: 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.page-header::before {
+  content: '';
+  position: absolute;
+  top: -62px;
+  right: -72px;
+  width: 220px;
+  height: 220px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.2) 0%, rgba(74, 222, 128, 0) 68%);
+  pointer-events: none;
 }
 
 .page-title {
   font-size: 2rem;
-  font-weight: 700;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0;
   color: #1e293b;
-  margin-bottom: 0.5rem;
 }
 
 .page-subtitle {
   color: #64748b;
   font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.page-header::after {
+  content: '';
+  position: absolute;
+  left: 1.4rem;
+  right: 1.4rem;
+  bottom: 0.45rem;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(74, 222, 128, 0.42), rgba(45, 212, 191, 0.12));
 }
 
 /* Stats Grid */
@@ -1180,7 +1246,19 @@ onUnmounted(() => {
 }
 
 .stat-icon {
-  font-size: 2rem;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-icon-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: contain;
 }
 
 .stat-value {
@@ -1243,26 +1321,92 @@ onUnmounted(() => {
 /* Table */
 .table-container {
   overflow-x: auto;
+  border-radius: 12px;
 }
 
 .loans-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
+  min-width: 1520px;
 }
 
 .loans-table th,
 .loans-table td {
-  padding: 1rem;
-  text-align: left;
+  padding: 1rem 0.95rem;
+  text-align: center;
   border-bottom: 1px solid #e2e8f0;
+  vertical-align: middle;
+}
+
+.loans-table th:not(:last-child),
+.loans-table td:not(:last-child) {
+  border-right: 1px solid rgba(203, 213, 225, 0.22);
 }
 
 .loans-table th {
   background: #f8fafc;
-  font-weight: 600;
+  font-weight: 700;
   color: #475569;
-  font-size: 0.875rem;
+  font-size: 0.84rem;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+.loans-table td {
+  font-size: 0.97rem;
+  line-height: 1.35;
+}
+
+.loans-table col.col-name { width: 190px; }
+.loans-table col.col-amount { width: 130px; }
+.loans-table col.col-purpose { width: 170px; }
+.loans-table col.col-payer { width: 340px; }
+.loans-table col.col-date { width: 150px; }
+.loans-table col.col-term { width: 118px; }
+.loans-table col.col-status { width: 110px; }
+.loans-table col.col-actions { width: 272px; }
+
+.td-name {
+  font-weight: 700;
+  word-break: break-word;
+}
+
+.td-purpose {
+  text-align: center;
+  word-break: break-word;
+}
+
+.th-payer,
+.td-payer,
+.th-actions,
+.td-actions {
+  padding-left: 1.1rem;
+  padding-right: 1.1rem;
+}
+
+.th-date,
+.td-date,
+.th-term,
+.td-term,
+.th-status,
+.td-status {
+  text-align: center !important;
+}
+
+.th-date,
+.th-term {
+  white-space: normal;
+  line-height: 1.2;
+  font-size: 0.78rem;
+}
+
+.td-date,
+.td-term,
+.td-status {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .loans-table tbody tr:hover {
@@ -1270,14 +1414,15 @@ onUnmounted(() => {
 }
 
 .amount {
-  font-weight: 600;
+  font-weight: 800;
   color: #059669;
+  white-space: nowrap;
 }
 
 .status-badge {
   padding: 0.25rem 0.75rem;
   border-radius: 9999px;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 600;
   text-transform: uppercase;
 }
@@ -1317,16 +1462,19 @@ onUnmounted(() => {
 /* Action Buttons */
 .action-buttons {
   display: flex;
-  gap: 0.5rem;
+  gap: 0.35rem;
   flex-wrap: wrap;
+  justify-content: center;
 }
 
 .btn {
-  padding: 0.5rem 1rem;
+  padding: 0.42rem 0.7rem;
   border: none;
   border-radius: 6px;
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 0.2s;
 }
@@ -1660,6 +1808,22 @@ onUnmounted(() => {
     padding: 1rem;
   }
 
+  .page-header {
+    margin-bottom: 1.8rem;
+    padding: 1.1rem 1rem 1rem;
+    gap: 0.45rem;
+  }
+
+  .page-title {
+    font-size: 1.55rem;
+    line-height: 1.25;
+  }
+
+  .page-subtitle {
+    font-size: 0.96rem;
+    line-height: 1.45;
+  }
+
   .stats-grid {
     grid-template-columns: 1fr;
   }
@@ -1740,13 +1904,16 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
+  min-width: 280px;
+  align-items: center;
+  text-align: center;
 }
 
 .payer-reason {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: #555;
   line-height: 1.3;
 }
@@ -1759,8 +1926,9 @@ onUnmounted(() => {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
-  font-size: 0.7rem;
+  font-size: 0.74rem;
   color: #6b7280;
+  justify-content: center;
 }
 
 .score-factors span {
@@ -1770,6 +1938,102 @@ onUnmounted(() => {
 .payer-desc {
   font-style: italic;
   color: #6b7280;
-  font-size: 0.7rem;
+  font-size: 0.76rem;
+}
+
+/* Dashboard theme override */
+.page-container {
+  min-height: 100vh;
+  background: linear-gradient(145deg, #0f1712 0%, #132119 22%, #1a2b20 45%, #243b2c 72%, #2f4a38 100%);
+  color: #eefde6;
+  border-radius: 18px;
+}
+
+.page-header,
+.card,
+.modal-content,
+.summary-card,
+.alert-card {
+  background: rgba(28, 42, 33, 0.92) !important;
+  border: 1px solid rgba(190, 235, 203, 0.14) !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.30), inset 1px 1px 0 rgba(255,255,255,0.05) !important;
+}
+
+.page-header {
+  padding: 1.35rem 1.5rem 1.2rem !important;
+  margin-bottom: 2.5rem !important;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    padding: 1.15rem 1rem 1rem !important;
+    margin-bottom: 1.9rem !important;
+  }
+}
+
+.page-title,
+.stat-value,
+.detail-item p,
+.payment-history-section h4 { color: #eefde6 !important; }
+
+.page-subtitle,
+.stat-label,
+.detail-item label,
+.form-group small,
+.score-factors,
+.payer-desc { color: rgba(229, 235, 231, 0.82) !important; }
+
+.payer-badge,
+.payer-reason,
+.credit-score,
+.score-factors,
+.payer-desc,
+.payer-text {
+  color: rgba(238, 245, 240, 0.96) !important;
+}
+
+.payer-text {
+  color: #111827 !important;
+}
+
+.payer-badge.low,
+.payer-badge.medium,
+.payer-badge.high,
+.payer-badge.loading,
+.payer-badge.unknown {
+  color: rgba(244, 248, 246, 0.98) !important;
+}
+
+.filter-tabs { border-bottom-color: rgba(190, 235, 203, 0.2) !important; }
+.tab { color: rgba(229, 235, 231, 0.82) !important; }
+.tab.active { color: #34d399 !important; }
+.tab.active::after { background: #34d399 !important; }
+
+.loans-table th,
+.payment-history-table th {
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.18) 0%, rgba(45, 212, 191, 0.10) 100%) !important;
+  color: rgba(234, 241, 236, 0.94) !important;
+  border-bottom-color: rgba(190, 235, 203, 0.2) !important;
+}
+
+.loans-table td,
+.payment-history-table td {
+  color: rgba(226, 234, 229, 0.92) !important;
+  border-bottom-color: rgba(255,255,255,0.06) !important;
+}
+.loans-table tbody tr:hover { background: rgba(74, 222, 128, 0.07) !important; }
+
+.form-group input,
+.form-group textarea,
+.form-group select,
+.payment-type-btn {
+  background: rgba(0,0,0,0.24) !important;
+  color: #eefde6 !important;
+  border-color: rgba(190, 235, 203, 0.24) !important;
+}
+
+.payment-type-btn.active {
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.28), rgba(34, 197, 94, 0.2)) !important;
+  border-color: rgba(74, 222, 128, 0.38) !important;
 }
 </style>

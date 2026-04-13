@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap');
+
 /* Agricultural Color Scheme: Greens, Earth Tones, Natural Colors */
 :root {
   /* Rich Greens - Natural and Vital */
@@ -53,8 +55,6 @@
 * {
   box-sizing: border-box;
 }
-
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Open+Sans:wght@400;500;600;700&display=swap');
 
 body {
   font-family: 'Open Sans', 'Segoe UI', 'Roboto', Tahoma, Geneva, Verdana, sans-serif;

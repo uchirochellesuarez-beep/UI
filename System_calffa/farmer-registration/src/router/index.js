@@ -3,6 +3,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import FarmerSignup from '../views/FarmerSignup.vue'
 import AdminDashboard from '../views/AdminDashboard.vue'
 import Login from '../views/Login.vue'
+import LandingPage from '../views/LandingPage.vue'
 import GoogleRegistration from '../views/GoogleRegistration.vue'
 import BarangayNoticePage from '../views/BarangayNoticePage.vue'
 import FarmerTablePage from '../views/FarmerTablePage.vue'
@@ -12,14 +13,21 @@ import { useAuthStore } from '../stores/authStore'
 import AuthenticatedLayout from '../layouts/AuthenticatedLayout.vue'
 
 const routes = [
-  { path: '/', redirect: '/login' },
+  {
+    path: '/',
+    redirect: () => {
+      const authStore = useAuthStore()
+      return authStore.isLoggedIn() ? '/dashboard' : '/login'
+    }
+  },
+  { path: '/landing', component: LandingPage, meta: { requiresGuest: true } },
   { path: '/signup', component: FarmerSignup },
   { path: '/login', component: Login, meta: { requiresGuest: true } },
   { path: '/google-registration', component: GoogleRegistration, meta: { requiresGuest: true } },
   { path: '/barangay-notice', component: BarangayNoticePage, meta: { requiresAuth: true } },
 
   { 
-    path: '/', 
+    path: '', 
     component: AuthenticatedLayout,
     meta: { requiresAuth: true },
     children: [

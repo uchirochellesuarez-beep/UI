@@ -434,5 +434,57 @@ const formatDate = (date) => {
   font-size: 18px;
   color: #6b7280;
 }
+
+/* Dashboard theme override */
+.system-activity-container {
+  background: linear-gradient(145deg, #0f1712 0%, #132119 22%, #1a2b20 45%, #243b2c 72%, #2f4a38 100%) !important;
+  color: #eefde6;
+  border-radius: 18px;
+}
+
+.page-title,
+.activity-title,
+.empty-text { color: #eefde6 !important; }
+
+.page-subtitle,
+.search-icon,
+.activity-time,
+.activity-description,
+.activity-meta { color: rgba(220, 238, 211, 0.78) !important; }
+
+.filters-section,
+.activity-card,
+.empty-state {
+  background: rgba(28, 42, 33, 0.92) !important;
+  border: 1px solid rgba(190, 235, 203, 0.14) !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.30), inset 1px 1px 0 rgba(255,255,255,0.05) !important;
+}
+
+.search-box {
+  background: rgba(0,0,0,0.24) !important;
+}
+
+.search-input {
+  color: #eefde6 !important;
+}
+
+.search-input::placeholder {
+  color: rgba(220, 238, 211, 0.58) !important;
+}
+
+.filter-btn {
+  background: rgba(255,255,255,0.06) !important;
+  color: rgba(220, 238, 211, 0.78) !important;
+}
+
+.filter-btn.active {
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.28), rgba(34, 197, 94, 0.18)) !important;
+  color: #dcfce7 !important;
+}
+
+.activity-badge.normal {
+  background: rgba(255,255,255,0.08) !important;
+  color: rgba(220, 238, 211, 0.78) !important;
+}
 </style>
 

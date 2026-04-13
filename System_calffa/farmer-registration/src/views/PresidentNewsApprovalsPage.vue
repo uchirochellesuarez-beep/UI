@@ -231,13 +231,35 @@ onMounted(fetchPendingNews)
 
 <style scoped>
 .approval-page {
+  --green: #4ade80;
+  --teal: #2dd4bf;
+  --lime: #a3e635;
+  --yellow: #fbbf24;
+  --red: #f87171;
+  --text-main: #eefde6;
+  --text-muted: rgba(220, 238, 211, 0.75);
+  --text-soft: rgba(220, 238, 211, 0.58);
+
   max-width: 1220px;
   margin: 0 auto;
+  min-height: 100vh;
   padding: 24px 16px 30px;
+  background: linear-gradient(145deg, #0f1712 0%, #132119 22%, #1a2b20 45%, #243b2c 72%, #2f4a38 100%);
+  color: var(--text-main);
+  position: relative;
+  isolation: isolate;
+}
+
+.approval-page::before {
+  content: '';
+  position: fixed;
+  inset: 0;
   background:
-    radial-gradient(circle at 18% 14%, rgba(187, 247, 208, 0.48), transparent 30%),
-    radial-gradient(circle at 82% 15%, rgba(253, 224, 71, 0.18), transparent 26%),
-    #eff4eb;
+    radial-gradient(ellipse 80% 50% at 10% 90%, rgba(17, 94, 41, 0.18) 0%, transparent 60%),
+    radial-gradient(ellipse 70% 50% at 90% 10%, rgba(45, 212, 191, 0.10) 0%, transparent 60%),
+    radial-gradient(circle at 78% 78%, rgba(163, 230, 53, 0.08) 0%, transparent 30%);
+  pointer-events: none;
+  z-index: -1;
 }
 .header-card {
   display: flex;
@@ -246,18 +268,30 @@ onMounted(fetchPendingNews)
   gap: 18px;
   padding: 24px;
   border-radius: 20px;
-  background:
-    linear-gradient(130deg, #4aa96d 0%, #3fa764 48%, #2f8f53 100%);
-  color: #f4fff7;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 24px 48px rgba(21, 128, 61, 0.22);
+  background: rgba(25, 38, 29, 0.92);
+  color: var(--text-main);
+  border: 1px solid rgba(190, 235, 203, 0.14);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36), inset 1px 1px 0 rgba(255,255,255,0.06);
+  position: relative;
+  overflow: hidden;
+}
+
+.header-card::before {
+  content: '';
+  position: absolute;
+  right: -60px;
+  top: -70px;
+  width: 230px;
+  height: 230px;
+  background: radial-gradient(circle, rgba(45, 212, 191, 0.12) 0%, transparent 66%);
+  pointer-events: none;
 }
 .eyebrow {
   margin: 0 0 6px;
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  opacity: 0.9;
+  color: var(--text-soft);
 }
 h1 {
   margin: 0;
@@ -265,8 +299,8 @@ h1 {
 }
 .subtitle {
   margin: 14px 0 0;
-  font-size: 1.05rem;
-  opacity: 0.92;
+  font-size: 1rem;
+  color: var(--text-muted);
 }
 .section { margin-top: 22px; }
 .section-head {
@@ -277,41 +311,69 @@ h1 {
 }
 .section-head h2 {
   margin: 0;
-  font-size: clamp(2.1rem, 2.2vw, 3rem);
-  color: #355843;
+  font-size: clamp(1.35rem, 2vw, 1.95rem);
+  color: #b6f7cb;
 }
 .section-head span {
-  font-size: clamp(1.7rem, 1.7vw, 2.2rem);
-  color: #355843;
+  font-size: 1.02rem;
+  color: var(--text-muted);
+  font-weight: 700;
 }
 .card {
-  border: 1px solid #d7e6d3;
-  border-radius: 16px;
-  background: #fff;
+  border: 1px solid rgba(190, 235, 203, 0.16);
+  border-radius: 18px;
+  background: rgba(28, 42, 33, 0.92);
   padding: 16px;
   margin-bottom: 12px;
-  box-shadow: 0 10px 24px rgba(22, 101, 52, 0.12);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.30), inset 1px 1px 0 rgba(255,255,255,0.05);
 }
-.meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: #64748b; margin-bottom: 8px; }
+.meta { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--text-soft); margin-bottom: 8px; }
 .status { text-transform: uppercase; font-weight: 700; }
-.status.pending { color: #92400e; }
-.btn {
-  border: none;
+.status.pending {
+  color: #fcd34d;
+  background: rgba(251, 191, 36, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  padding: 2px 9px;
   border-radius: 999px;
-  padding: 12px 18px;
-  cursor: pointer;
-  background: #e5edf4;
-  color: #21334b;
-  font-weight: 700;
-  font-size: 1rem;
 }
-.btn.primary { background: #2f8d54; color: #fff; }
-.btn.danger { background: #b91c1c; color: #fff; }
-.btn.danger-soft { background: #fee2e2; color: #991b1b; }
+
+.card h3 {
+  color: var(--text-main);
+}
+
+.card p {
+  color: var(--text-muted);
+}
+.btn {
+  border: 1px solid rgba(190, 235, 203, 0.2);
+  border-radius: 999px;
+  padding: 11px 16px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.08);
+  color: var(--text-main);
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+.btn.primary {
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.25), rgba(34, 197, 94, 0.14));
+  color: #dcfce7;
+  border-color: rgba(74, 222, 128, 0.34);
+}
+
+.btn.danger {
+  background: rgba(248, 113, 113, 0.18);
+  color: #fca5a5;
+  border-color: rgba(248, 113, 113, 0.34);
+}
+
+.btn.danger-soft {
+  background: rgba(127, 29, 29, 0.35);
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.30);
+}
 .header-btn {
-  min-width: 170px;
-  min-height: 56px;
-  font-size: 1rem;
+  min-width: 160px;
+  min-height: 48px;
   line-height: 1.1;
 }
 .toast {
@@ -319,21 +381,52 @@ h1 {
   right: 22px;
   top: 22px;
   z-index: 1200;
-  background: #14532d;
-  color: #fff;
   padding: 10px 14px;
   border-radius: 10px;
-  box-shadow: 0 12px 28px rgba(21, 128, 61, 0.28);
   font-weight: 600;
+  border: 1px solid rgba(74, 222, 128, 0.3);
+  background: rgba(20, 83, 45, 0.95);
+  color: #dcfce7;
+  box-shadow: 0 12px 28px rgba(21, 128, 61, 0.28);
+}
+
+.toast.success {
+  border-color: rgba(74, 222, 128, 0.3);
+  background: rgba(20, 83, 45, 0.95);
+  color: #dcfce7;
 }
 .toast.error {
-  background: #991b1b;
+  border-color: rgba(248, 113, 113, 0.34);
+  background: rgba(127, 29, 29, 0.95);
+  color: #fee2e2;
   box-shadow: 0 12px 28px rgba(153, 27, 27, 0.28);
 }
-.muted { color: #64748b; }
-.image { margin-top: 8px; max-width: 240px; border-radius: 8px; }
+.muted { color: var(--text-soft); }
+
+.image {
+  margin-top: 8px;
+  max-width: 240px;
+  border-radius: 12px;
+  border: 2px solid rgba(190, 235, 203, 0.25);
+  padding: 4px;
+  background: rgba(255,255,255,0.04);
+}
+
 .review-box { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
-.review-box input { flex: 1; min-width: 220px; padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; }
+
+.review-box input {
+  flex: 1;
+  min-width: 220px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(190, 235, 203, 0.24);
+  background: rgba(0,0,0,0.24);
+  color: var(--text-main);
+}
+
+.review-box input::placeholder {
+  color: var(--text-soft);
+}
 
 @media (max-width: 740px) {
   .header-btn {

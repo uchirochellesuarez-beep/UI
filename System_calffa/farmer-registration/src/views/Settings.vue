@@ -1,5 +1,5 @@
 <template>
-  <div class="edit-profile-page">
+  <div class="edit-profile-page glass-module-page">
     <div class="profile-card">
       <!-- Profile Header -->
       <div class="profile-header">

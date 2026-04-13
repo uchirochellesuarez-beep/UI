@@ -1,10 +1,9 @@
 <template>
-  <div class="financial-overview-container">
+  <div class="financial-overview-container glass-module-page">
     <!-- Header -->
     <div class="page-header">
       <div class="page-header-left">
         <h1 class="page-title">
-          <span class="title-icon">💰</span>
           Financial Overview
         </h1>
         <p class="page-subtitle">System-wide financial metrics, income, expenses, and savings breakdown</p>
@@ -646,7 +645,7 @@ onMounted(async () => {
 /* Container and base layout */
 .financial-overview-container {
   min-height: calc(100vh - 70px);
-  padding: 20px;
+  padding: clamp(18px, 2vw, 28px);
   max-width: 1280px;
   margin: 0 auto;
   background: #f9fafb;
@@ -656,52 +655,58 @@ onMounted(async () => {
 /* Header */
 .page-header {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 16px;
-  align-items: end;
-  margin-bottom: 20px;
+  grid-template-columns: 1fr;
+  gap: clamp(14px, 2vw, 24px);
+  align-items: start;
+  margin-bottom: clamp(20px, 2.4vw, 30px);
 }
 
 .page-header-left {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+  min-width: 0;
 }
 
 .page-title {
-  font-size: 28px;
-  line-height: 1.2;
+  font-size: clamp(30px, 3vw, 38px);
+  line-height: 1.1;
   font-weight: 800;
   color: #111827;
   margin: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
   font-family: 'Poppins', sans-serif;
 }
 
-.title-icon {
-  font-size: 30px;
-}
-
 .page-subtitle {
-  font-size: 14px;
+  font-size: clamp(15px, 1.2vw, 17px);
+  line-height: 1.55;
   color: #6b7280;
   margin: 0;
+  max-width: 720px;
 }
 
 .header-actions {
   display: flex;
   gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
 }
 
 .export-btn {
-  padding: 10px 16px;
+  padding: 11px 18px;
+  min-width: 138px;
   background: linear-gradient(135deg, #10b981, #059669);
   color: white;
   border: none;
   border-radius: 10px;
   font-weight: 700;
+  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease;
   min-height: 40px;
@@ -716,9 +721,9 @@ onMounted(async () => {
 /* Stats grid */
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(220px, 1fr));
-  gap: 16px;
-  margin-bottom: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: clamp(16px, 1.8vw, 22px);
+  margin-bottom: clamp(20px, 2vw, 28px);
 }
 
 @media (max-width: 1024px) {
@@ -735,10 +740,11 @@ onMounted(async () => {
 .stat-card {
   background: white;
   border-radius: 14px;
-  padding: 18px;
+  min-height: 112px;
+  padding: clamp(18px, 1.8vw, 24px);
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: clamp(14px, 1.6vw, 18px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   border: 1px solid #e5e7eb;
 }
@@ -758,8 +764,9 @@ onMounted(async () => {
 .stat-info {
   display: grid;
   grid-template-rows: auto auto;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
+  min-width: 0;
 }
 
 .stat-label {
@@ -783,8 +790,8 @@ onMounted(async () => {
 .charts-section {
   background: white;
   border-radius: 14px;
-  padding: 18px;
-  margin-bottom: 18px;
+  padding: clamp(20px, 2vw, 28px);
+  margin-bottom: clamp(20px, 2vw, 28px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   border: 1px solid #e5e7eb;
 }
@@ -818,7 +825,7 @@ onMounted(async () => {
 .financial-table-section {
   background: white;
   border-radius: 14px;
-  padding: 18px;
+  padding: clamp(20px, 2vw, 28px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   border: 1px solid #e5e7eb;
 }
@@ -827,8 +834,8 @@ onMounted(async () => {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: 14px;
+  margin-bottom: 16px;
 }
 
 .section-title {
@@ -922,8 +929,8 @@ onMounted(async () => {
 .info-section {
   background: white;
   border-radius: 14px;
-  padding: 20px;
-  margin-bottom: 18px;
+  padding: clamp(20px, 2vw, 28px);
+  margin-bottom: clamp(20px, 2vw, 28px);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   border: 1px solid #e5e7eb;
 }
@@ -932,8 +939,10 @@ onMounted(async () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 16px;
-  padding-bottom: 12px;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  padding-bottom: 14px;
   border-bottom: 2px solid #f3f4f6;
 }
 
@@ -951,6 +960,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
 }
 
 .section-badge {
@@ -986,8 +996,8 @@ onMounted(async () => {
 
 .section-stats {
   display: flex;
-  gap: 24px;
-  margin-bottom: 16px;
+  gap: clamp(16px, 2vw, 24px);
+  margin-bottom: 18px;
   flex-wrap: wrap;
 }
 
@@ -1026,6 +1036,7 @@ onMounted(async () => {
 
 .data-table-container {
   overflow-x: auto;
+  border-radius: 12px;
 }
 
 .data-table {
@@ -1036,7 +1047,7 @@ onMounted(async () => {
 
 .data-table th,
 .data-table td {
-  padding: 12px;
+  padding: 14px 12px;
   text-align: left;
   border-bottom: 1px solid #f3f4f6;
 }
@@ -1109,5 +1120,101 @@ onMounted(async () => {
     box-shadow: none;
     border: 1px solid #ccc;
   }
+}
+
+@media (max-width: 900px) {
+  .table-header {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .table-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .financial-overview-container {
+    padding: 16px;
+  }
+
+  .stat-card,
+  .charts-section,
+  .financial-table-section,
+  .info-section {
+    padding: 18px;
+  }
+
+  .section-header {
+    align-items: flex-start;
+  }
+
+  .data-table th,
+  .data-table td,
+  .financial-table th,
+  .financial-table td {
+    padding: 12px 10px;
+  }
+}
+
+/* Dashboard theme override */
+.financial-overview-container {
+  background: linear-gradient(145deg, #0f1712 0%, #132119 22%, #1a2b20 45%, #243b2c 72%, #2f4a38 100%) !important;
+  color: #eefde6;
+  border-radius: 18px;
+}
+
+.page-title,
+.chart-title,
+.section-title,
+.data-table .farmer-name { color: #eefde6 !important; }
+
+.page-subtitle,
+.stat-label,
+.filter-label,
+.summary-stat .stat-label,
+.data-table td,
+.data-table .loading-row,
+.data-table .empty-row { color: rgba(220, 238, 211, 0.78) !important; }
+
+.stats-grid .stat-card,
+.charts-section,
+.financial-table-section,
+.info-section {
+  background: rgba(28, 42, 33, 0.92) !important;
+  border: 1px solid rgba(190, 235, 203, 0.14) !important;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.30), inset 1px 1px 0 rgba(255,255,255,0.05) !important;
+}
+
+.stat-icon {
+  background: rgba(255,255,255,0.08) !important;
+}
+
+.export-btn,
+.print-btn {
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.25), rgba(34, 197, 94, 0.14)) !important;
+  color: #dcfce7 !important;
+  border: 1px solid rgba(74, 222, 128, 0.34) !important;
+  box-shadow: 0 8px 20px rgba(74, 222, 128, 0.18) !important;
+}
+
+.sort-select {
+  background: rgba(0,0,0,0.24) !important;
+  color: #eefde6 !important;
+  border-color: rgba(190, 235, 203, 0.24) !important;
+}
+
+.data-table th {
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.18) 0%, rgba(45, 212, 191, 0.10) 100%) !important;
+  color: #b6f7cb !important;
+  border-bottom-color: rgba(190, 235, 203, 0.2) !important;
+}
+
+.data-table td {
+  border-bottom-color: rgba(255,255,255,0.06) !important;
+}
+
+.data-table .data-row:hover {
+  background: rgba(74, 222, 128, 0.07) !important;
 }
 </style>

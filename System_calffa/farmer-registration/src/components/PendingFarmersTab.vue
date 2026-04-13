@@ -38,8 +38,8 @@
     <!-- Empty State -->
     <div v-else-if="filteredFarmers.length === 0" class="empty-state">
       <p>✓ No pending members to approve.</p>
-      <p class="text-sm text-gray-500 mt-2">If you expect pending accounts, verify that:</p>
-      <ul class="text-xs text-gray-400 mt-1">
+      <p class="empty-hint">If you expect pending accounts, verify that:</p>
+      <ul class="empty-checklist">
         <li>- You are logged in as an admin account</li>
         <li>- The backend server is running (http://localhost:5000)</li>
         <li>- New users have status set to <code>pending</code> in the database</li>
@@ -341,10 +341,13 @@ const approveAllPending = async () => {
 
 <style scoped>
 .section-card {
-  background: white;
+  background: linear-gradient(145deg, rgba(220, 252, 231, 0.32), rgba(187, 247, 208, 0.22));
+  border: 1px solid rgba(74, 222, 128, 0.35);
   border-radius: 12px;
   padding: 24px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 26px rgba(5, 46, 22, 0.22), inset 1px 1px 0 rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(12px) saturate(125%);
+  -webkit-backdrop-filter: blur(12px) saturate(125%);
   margin-bottom: 24px;
 }
 
@@ -416,7 +419,13 @@ const approveAllPending = async () => {
   border: 2px solid #e5e7eb;
   border-radius: 8px;
   font-size: 14px;
+  color: #1f2937;
+  background: #ffffff;
   transition: all 0.2s;
+}
+
+.search-input::placeholder {
+  color: #6b7280;
 }
 
 .search-input:focus {
@@ -430,7 +439,44 @@ const approveAllPending = async () => {
 .empty-state {
   text-align: center;
   padding: 40px 20px;
-  color: #6b7280;
+  color: #374151;
+}
+
+.empty-state {
+  background: rgba(16, 40, 28, 0.7);
+  border: 1px solid rgba(74, 222, 128, 0.28);
+  border-radius: 12px;
+}
+
+.empty-state > p:first-child {
+  color: #ffffff !important;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.empty-hint {
+  margin-top: 10px;
+  font-size: 14px;
+  color: #ffffff !important;
+  font-weight: 700;
+}
+
+.empty-checklist {
+  margin-top: 8px;
+  padding-left: 0;
+  list-style: none;
+  font-size: 13px;
+  color: #ffffff !important;
+  line-height: 1.6;
+  font-weight: 600;
+}
+
+.empty-checklist code {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff !important;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 12px;
 }
 
 .spinner {
@@ -474,15 +520,17 @@ table {
 }
 
 thead tr {
-  background: #f9fafb;
-  border-bottom: 2px solid #e5e7eb;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.24), rgba(16, 185, 129, 0.18));
+  border-bottom: 1px solid rgba(16, 185, 129, 0.35);
+  backdrop-filter: blur(8px) saturate(120%);
+  -webkit-backdrop-filter: blur(8px) saturate(120%);
 }
 
 th {
   padding: 12px 16px;
   text-align: left;
   font-weight: 600;
-  color: #374151;
+  color: #14532d;
   font-size: 13px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
