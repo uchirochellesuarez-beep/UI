@@ -16,6 +16,7 @@
         <div class="header-time-card" aria-label="Current time and date">
           <div class="header-time-label">Live Time</div>
           <div class="header-time-value">{{ currentTime }}</div>
+          <div class="header-time-day">Day: {{ currentDay }}</div>
           <div class="header-time-date">{{ currentDate }}</div>
         </div>
       </div>
@@ -225,6 +226,7 @@ const allContributions = ref([])
 const loading = ref(false)
 const systemActive = ref(true)
 const currentTime = ref('')
+const currentDay = ref('')
 const currentDate = ref('')
 const fabOpen = ref(false)
 
@@ -578,8 +580,10 @@ const updateTime = () => {
     minute: '2-digit',
     hour12: true
   })
+  currentDay.value = now.toLocaleDateString('en-US', {
+    weekday: 'long'
+  })
   currentDate.value = now.toLocaleDateString('en-US', {
-    weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric'
@@ -1015,6 +1019,12 @@ onMounted(async () => {
   font-size: 11px;
   font-weight: 600;
   color: rgba(220, 238, 211, 0.78);
+}
+
+.header-time-day {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(220, 238, 211, 0.86);
 }
 
 .header-eyebrow {

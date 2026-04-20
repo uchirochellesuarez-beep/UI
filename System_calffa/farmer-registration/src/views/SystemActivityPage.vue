@@ -2,7 +2,6 @@
   <div class="system-activity-container">
     <div class="page-header">
       <h1 class="page-title">
-        <span class="title-icon">📋</span>
         System Activity Logs
       </h1>
       <p class="page-subtitle">Monitor all system activities, logins, profile updates, and loan transactions</p>
@@ -256,6 +255,11 @@ const formatDate = (date) => {
 
 .page-header {
   margin-bottom: 24px;
+  padding: 28px 30px;
+  min-height: 128px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .page-title {
@@ -339,15 +343,21 @@ const formatDate = (date) => {
 .activity-list-container {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 10px;
 }
 
 .activity-card {
   background: white;
-  border-radius: 12px;
-  padding: 20px;
+  border-radius: 14px;
+  padding: 16px 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   border-left: 4px solid #e5e7eb;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.activity-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.13);
 }
 
 .activity-card.registration {
@@ -366,34 +376,49 @@ const formatDate = (date) => {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .activity-icon {
-  font-size: 24px;
+  font-size: 22px;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255,255,255,0.06);
+  border-radius: 10px;
+  flex-shrink: 0;
 }
 
 .activity-info {
   flex: 1;
+  min-width: 0;
 }
 
 .activity-title {
-  font-weight: 600;
+  font-weight: 700;
+  font-size: 14px;
   color: #111827;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .activity-time {
-  font-size: 12px;
+  font-size: 11.5px;
   color: #6b7280;
 }
 
 .activity-badge {
-  padding: 4px 10px;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 10.5px;
+  font-weight: 700;
   text-transform: uppercase;
+  letter-spacing: 0.4px;
+  flex-shrink: 0;
 }
 
 .activity-badge.high {
@@ -408,14 +433,19 @@ const formatDate = (date) => {
 
 .activity-description {
   color: #6b7280;
-  margin-bottom: 12px;
+  font-size: 13px;
+  margin-bottom: 10px;
+  line-height: 1.5;
 }
 
 .activity-meta {
   display: flex;
-  gap: 16px;
-  font-size: 12px;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  font-size: 11.5px;
   color: #9ca3af;
+  padding-top: 8px;
+  border-top: 1px solid rgba(0,0,0,0.05);
 }
 
 .empty-state {
@@ -460,6 +490,19 @@ const formatDate = (date) => {
   box-shadow: 0 8px 26px rgba(0, 0, 0, 0.30), inset 1px 1px 0 rgba(255,255,255,0.05) !important;
 }
 
+.activity-card:hover {
+  background: rgba(36, 55, 43, 0.97) !important;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.38), inset 1px 1px 0 rgba(255,255,255,0.07) !important;
+}
+
+.activity-icon {
+  background: rgba(255,255,255,0.07) !important;
+}
+
+.activity-meta {
+  border-top-color: rgba(255,255,255,0.07) !important;
+}
+
 .search-box {
   background: rgba(0,0,0,0.24) !important;
 }
@@ -485,6 +528,13 @@ const formatDate = (date) => {
 .activity-badge.normal {
   background: rgba(255,255,255,0.08) !important;
   color: rgba(220, 238, 211, 0.78) !important;
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    padding: 22px 20px;
+    min-height: 112px;
+  }
 }
 </style>
 

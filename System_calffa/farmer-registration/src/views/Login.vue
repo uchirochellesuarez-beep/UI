@@ -213,18 +213,11 @@ const handleForgotPassword = () => {
   --text-soft: #eee8da;
   --field-bg: rgba(10, 30, 15, 0.32);
   --field-border: rgba(127, 177, 145, 0.42);
-  background-image: url('https://i.pinimg.com/1200x/1d/73/0c/1d730c5473037a32dd743b05ac2bb466.jpg');
-  background-size: cover;
-  background-position: center 35%;
-  background-repeat: no-repeat;
+  background: url('https://i.pinimg.com/1200x/1d/73/0c/1d730c5473037a32dd743b05ac2bb466.jpg') center/cover no-repeat fixed;
 }
 
 .login-page::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
+  display: none;
 }
 
 .page-language-toggle {

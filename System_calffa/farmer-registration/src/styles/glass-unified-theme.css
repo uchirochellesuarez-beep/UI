@@ -162,7 +162,11 @@ body::after {
   color: var(--glass-text-soft) !important;
 }
 
-:is(.login-page, .signup-page) {
+.login-page {
+  background: url('https://i.pinimg.com/1200x/1d/73/0c/1d730c5473037a32dd743b05ac2bb466.jpg') center/cover no-repeat fixed !important;
+}
+
+.signup-page {
   background:
     linear-gradient(140deg, rgba(239, 120, 50, 0.62), rgba(105, 179, 111, 0.58)),
     radial-gradient(circle at 12% 5%, rgba(255, 232, 183, 0.3), transparent 42%),

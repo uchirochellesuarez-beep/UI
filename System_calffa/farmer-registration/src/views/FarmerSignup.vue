@@ -560,31 +560,11 @@ const register = async () => {
   inset: 0;
   overflow: hidden;
   font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
-  background-image:
-    linear-gradient(168deg,
-      rgba(200, 74, 14, 0.52) 0%,
-      rgba(245, 140, 35, 0.44) 22%,
-      rgba(255, 200, 60, 0.34) 44%,
-      rgba(160, 210, 80, 0.26) 66%,
-      rgba(34, 130, 72, 0.48) 88%,
-      rgba(10, 78, 38, 0.62) 100%),
-    url('https://i.pinimg.com/1200x/ba/dd/d7/baddd71f5a06b02eed18497ddbcfb2d5.jpg');
-  background-size: cover;
-  background-position: center 35%;
-  background-repeat: no-repeat;
+  background: url('https://i.pinimg.com/1200x/1d/73/0c/1d730c5473037a32dd743b05ac2bb466.jpg') center/cover no-repeat fixed !important;
 }
 
 .signup-page::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 80% 60% at 5% 2%, rgba(255, 140, 50, 0.62), transparent 55%),
-    radial-gradient(ellipse 55% 50% at 95% 6%, rgba(255, 210, 80, 0.50), transparent 52%),
-    radial-gradient(ellipse 65% 45% at 50% 0%, rgba(255, 190, 60, 0.30), transparent 60%),
-    radial-gradient(ellipse 85% 38% at 50% 100%, rgba(56, 160, 80, 0.44), transparent 60%);
-  z-index: 0;
-  pointer-events: none;
+  display: none !important;
 }
 
 .signup-container {

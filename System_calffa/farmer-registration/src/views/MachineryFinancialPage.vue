@@ -2476,6 +2476,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 12px;
   max-width: 760px;
+  margin-left: 0;
+  margin-right: auto;
+  align-items: flex-start;
+  text-align: left;
 }
 
 .page-header::before {

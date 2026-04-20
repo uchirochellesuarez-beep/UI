@@ -3,10 +3,9 @@
     <!-- Page Header -->
     <div class="page-header">
       <div class="header-content">
-        <h1 class="page-title">🚜 Machinery Management System</h1>
-        <p class="page-subtitle" v-if="isAdminOnly">View machinery inventory across all barangays</p>
-        <p class="page-subtitle" v-else-if="isPresidentRole">Manage machinery inventory and monitor bookings for your barangay</p>
-        <p class="page-subtitle" v-else>Monitor machinery bookings</p>
+        <h1 class="page-title">Machinery Management System</h1>
+        <p class="page-subtitle" v-if="isPresidentRole">Manage machinery inventory and monitor bookings for your barangay</p>
+        <p class="page-subtitle" v-else-if="!isAdminOnly">Monitor machinery bookings</p>
       </div>
       <button v-if="isAdminRole" @click="showInventoryModal = true" class="btn-primary">
         <span class="btn-icon">📦</span>
@@ -96,7 +95,7 @@
               <th>Name</th>
               <th>Type</th>
               <th>Barangay</th>
-              <th>💰 Pricing</th>
+              <th>Pricing</th>
               <th>Max Capacity</th>
               <th>Status</th>
               <th>Actions</th>
@@ -121,16 +120,16 @@
                 </span>
               </td>
               <td>
-                <span class="barangay-badge">📍 {{ getBarangayName(machine.barangay_id) }}</span>
+                <span class="barangay-badge">{{ getBarangayName(machine.barangay_id) }}</span>
               </td>
               <td>
                 <div class="price-display">
                   <div class="price-row">
-                    <span class="price-label">👥 Member:</span>
+                    <span class="price-label">Member:</span>
                     <span class="price-value">₱{{ formatNumber(machine.member_price || machine.price_per_unit) }} {{ machine.unit_type }}</span>
                   </div>
                   <div class="price-row">
-                    <span class="price-label">🚫 Non-Member:</span>
+                    <span class="price-label">Non-Member:</span>
                     <span class="price-value">₱{{ formatNumber(machine.non_member_price || (machine.price_per_unit * 1.25)) }} {{ machine.unit_type }}</span>
                   </div>
                 </div>
@@ -176,7 +175,7 @@
             <tr>
               <th>Name</th>
               <th>Type</th>
-              <th>💰 Pricing</th>
+              <th>Pricing</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -192,11 +191,11 @@
               <td>
                 <div class="price-display">
                   <div class="price-row">
-                    <span class="price-label">👥 Member:</span>
+                    <span class="price-label">Member:</span>
                     <span class="price-value">₱{{ formatNumber(machine.member_price || machine.price_per_unit) }}</span>
                   </div>
                   <div class="price-row">
-                    <span class="price-label">🚫 Non-Member:</span>
+                    <span class="price-label">Non-Member:</span>
                     <span class="price-value">₱{{ formatNumber(machine.non_member_price || (machine.price_per_unit * 1.25)) }}</span>
                   </div>
                 </div>
@@ -314,71 +313,223 @@
 
     <!-- Inventory Modal (Hidden for Admin) -->
     <div v-if="showInventoryModal" class="modal-overlay" @click.self="closeModals">
-      <div class="modal-content modal-xlarge">
-        <div class="modal-header">
-          <h2>📦 Machinery Inventory Management</h2>
-          <button @click="closeModals" class="modal-close">✕</button>
+      <div class="modal-content modal-xlarge inv2-modal">
+
+        <!-- ── Header ── -->
+        <div class="inv2-header">
+          <div class="inv2-header-left">
+            <div class="inv2-header-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            </div>
+            <div>
+              <h2 class="inv2-title">Machinery Inventory</h2>
+              <p class="inv2-subtitle">{{ invFiltered.length }} record{{ invFiltered.length !== 1 ? 's' : '' }} found</p>
+            </div>
+          </div>
+          <div class="inv2-header-right">
+            <!-- View toggle -->
+            <div class="inv2-view-toggle">
+              <button class="inv2-view-btn" :class="{ active: invView === 'table' }" @click="invView = 'table'" title="Table view">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3h18M3 9h18M3 15h18M3 21h18"/></svg>
+              </button>
+              <button class="inv2-view-btn" :class="{ active: invView === 'card' }" @click="invView = 'card'" title="Card view">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+              </button>
+            </div>
+            <button @click="closeModals" class="inv2-close" title="Close">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
         </div>
-        <div class="modal-body">
-          <div class="inventory-actions">
-            <button @click="showAddMachineryModal = true; showInventoryModal = false" class="btn-success">
-              ➕ Add New Machinery
+
+        <!-- ── Toolbar ── -->
+        <div class="inv2-toolbar">
+          <div class="inv2-search">
+            <svg class="inv2-search-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input v-model="invQ" type="text" class="inv2-search-input" placeholder="Search name or type…" />
+            <button v-if="invQ" @click="invQ = ''" class="inv2-clear-btn">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
             </button>
           </div>
 
-          <!-- Inventory Table -->
-          <div class="inventory-table-container">
-            <table class="inventory-table">
+          <select v-model="invTypeF" class="inv2-select">
+            <option value="">All Types</option>
+            <option v-for="t in invUniqueTypes" :key="t" :value="t">{{ t }}</option>
+          </select>
+
+          <select v-model="invStatusF" class="inv2-select">
+            <option value="">All Status</option>
+            <option value="Available">Available</option>
+            <option value="In Use">In Use</option>
+            <option value="Under Maintenance">Under Maintenance</option>
+            <option value="Unavailable">Unavailable</option>
+          </select>
+        </div>
+
+        <!-- Active filter chips -->
+        <div v-if="invQ || invTypeF || invStatusF" class="inv2-chips">
+          <span v-if="invQ" class="inv2-chip">
+            Search: "{{ invQ }}"
+            <button @click="invQ = ''" class="inv2-chip-x">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </span>
+          <span v-if="invTypeF" class="inv2-chip">
+            Type: {{ invTypeF }}
+            <button @click="invTypeF = ''" class="inv2-chip-x">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </span>
+          <span v-if="invStatusF" class="inv2-chip">
+            Status: {{ invStatusF }}
+            <button @click="invStatusF = ''" class="inv2-chip-x">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </button>
+          </span>
+          <button @click="invQ=''; invTypeF=''; invStatusF=''" class="inv2-clear-all">Clear all</button>
+        </div>
+
+        <!-- ── Body ── -->
+        <div class="inv2-body">
+
+          <!-- TABLE VIEW -->
+          <div v-if="invView === 'table'" class="inv2-table-wrap">
+            <table class="inv2-table">
               <thead>
                 <tr>
-                  <th>ID</th>
+                  <th style="width:60px">ID</th>
                   <th>Name</th>
                   <th>Type</th>
-                  <th>Price</th>
-                  <th>Max Capacity</th>
+                  <th>Member Rate</th>
+                  <th>Non-Member Rate</th>
+                  <th>Capacity</th>
                   <th>Status</th>
-                  <th>Actions</th>
+                  <th style="width:132px">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-if="inventory.length === 0">
-                  <td colspan="7" class="empty-cell">No machinery in inventory</td>
+                <tr v-if="invFiltered.length === 0">
+                  <td colspan="8" class="inv2-empty">
+                    <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.4;margin-bottom:10px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    <div>No machinery found</div>
+                  </td>
                 </tr>
-                <tr v-else v-for="machine in inventory" :key="machine.id">
-                  <td>{{ machine.id }}</td>
-                  <td>{{ machine.machinery_name }}</td>
+                <tr v-else v-for="(m, i) in invPaged" :key="m.id" class="inv2-row" :class="i % 2 === 0 ? 'inv2-row-a' : 'inv2-row-b'">
+                  <td style="text-align:center"><span class="inv2-id">#{{ m.id }}</span></td>
                   <td>
-                    <span class="badge" :class="'badge-' + getMachineryTypeClass(machine.machinery_type)">
-                      {{ machine.machinery_type }}
-                    </span>
-                  </td>
-                  <td>₱{{ formatNumber(machine.price_per_unit) }} {{ machine.unit_type }}</td>
-                  <td>
-                    <span v-if="machine.max_capacity">{{ machine.max_capacity }} {{ machine.capacity_unit }}</span>
-                    <span v-else>-</span>
+                    <div class="inv2-name-wrap">
+                      <div class="inv2-machine-icon">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+                      </div>
+                      <span class="inv2-name">{{ m.machinery_name }}</span>
+                    </div>
                   </td>
                   <td>
-                    <span class="status-badge" :class="'status-' + getStatusClass(machine.status)">
-                      {{ machine.status }}
-                    </span>
+                    <span class="badge" :class="'badge-' + getMachineryTypeClass(m.machinery_type)">{{ m.machinery_type }}</span>
+                  </td>
+                  <td style="text-align:right">
+                    <span v-if="m.member_price" class="inv2-price inv2-price-member">₱{{ formatNumber(m.member_price) }}<span class="inv2-unit">/{{ m.unit_type }}</span></span>
+                    <span v-else class="inv2-price inv2-price-main">₱{{ formatNumber(m.price_per_unit) }}<span class="inv2-unit">/{{ m.unit_type }}</span></span>
+                  </td>
+                  <td style="text-align:right">
+                    <span v-if="m.non_member_price" class="inv2-price inv2-price-nonmember">₱{{ formatNumber(m.non_member_price) }}<span class="inv2-unit">/{{ m.unit_type }}</span></span>
+                    <span v-else class="inv2-na">—</span>
+                  </td>
+                  <td style="text-align:center">
+                    <span v-if="m.max_capacity" class="inv2-cap">{{ m.max_capacity }} {{ m.capacity_unit }}</span>
+                    <span v-else class="inv2-na">—</span>
+                  </td>
+                  <td style="text-align:center">
+                    <span class="status-badge" :class="'status-' + getStatusClass(m.status)">{{ m.status }}</span>
                   </td>
                   <td>
-                    <div class="action-buttons">
-                      <button @click="editMachinery(machine)" class="btn-icon-small" title="Edit">✏️</button>
-                      <button @click="deleteMachineryConfirm(machine)" class="btn-icon-small btn-danger" title="Delete">🗑️</button>
+                    <div class="inv2-actions">
+                      <button @click="editMachinery(m)" class="inv2-action-btn inv2-btn-edit" title="Edit Machinery">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                      </button>
+                      <button @click="deleteMachineryConfirm(m)" class="inv2-action-btn inv2-btn-del" title="Delete Entry">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                      </button>
                     </div>
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
+
+          <!-- CARD VIEW -->
+          <div v-else class="inv2-cards-grid">
+            <div v-if="invFiltered.length === 0" class="inv2-empty">
+              <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:.4;margin-bottom:10px"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              <div>No machinery found</div>
+            </div>
+            <div v-else v-for="m in invPaged" :key="'c'+m.id" class="inv2-card">
+              <!-- Card image / icon -->
+              <div class="inv2-card-img">
+                <img v-if="getImageUrl(m.machinery_picture)" :src="getImageUrl(m.machinery_picture)" :alt="m.machinery_name" @error="handleImageError" />
+                <div v-else class="inv2-card-img-fallback">
+                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+                </div>
+                <span class="inv2-card-status-badge status-badge" :class="'status-' + getStatusClass(m.status)">{{ m.status }}</span>
+              </div>
+              <!-- Card body -->
+              <div class="inv2-card-body">
+                <div class="inv2-card-top">
+                  <span class="inv2-card-name">{{ m.machinery_name }}</span>
+                  <span class="badge" :class="'badge-' + getMachineryTypeClass(m.machinery_type)">{{ m.machinery_type }}</span>
+                </div>
+                <div class="inv2-card-id">#{{ m.id }}</div>
+                <!-- Pricing rows -->
+                <div class="inv2-card-pricing">
+                  <div class="inv2-card-price-row">
+                    <span class="inv2-card-price-label">Member</span>
+                    <span class="inv2-price inv2-price-member">₱{{ formatNumber(m.member_price || m.price_per_unit) }}/{{ m.unit_type }}</span>
+                  </div>
+                  <div v-if="m.non_member_price" class="inv2-card-price-row">
+                    <span class="inv2-card-price-label">Non-Member</span>
+                    <span class="inv2-price inv2-price-nonmember">₱{{ formatNumber(m.non_member_price) }}/{{ m.unit_type }}</span>
+                  </div>
+                </div>
+                <div v-if="m.max_capacity" class="inv2-card-cap">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+                  {{ m.max_capacity }} {{ m.capacity_unit }}
+                </div>
+                <div class="inv2-card-actions">
+                  <button @click="editMachinery(m)" class="inv2-action-btn inv2-btn-edit" title="Edit Machinery">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                    Edit
+                  </button>
+                  <button @click="deleteMachineryConfirm(m)" class="inv2-action-btn inv2-btn-del" title="Delete Entry">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pagination -->
+          <div v-if="invTotalPg > 1" class="inv2-pagination">
+            <button class="inv2-pg-btn" :disabled="invPg === 1" @click="invPg--">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span class="inv2-pg-info">{{ invPg }} / {{ invTotalPg }}</span>
+            <button class="inv2-pg-btn" :disabled="invPg === invTotalPg" @click="invPg++">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
         </div>
+
+        <!-- Mobile FAB -->
+        <button @click="showAddMachineryModal = true; showInventoryModal = false" class="inv2-fab" title="Add New Machinery">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
       </div>
     </div>
 
     <!-- Add/Edit Machinery Modal -->
     <div v-if="showAddMachineryModal || showEditMachineryModal" class="modal-overlay" @click.self="closeModals">
-      <div class="modal-content">
+      <div class="modal-content modal-form-content">
         <div class="modal-header">
           <h2>{{ showEditMachineryModal ? 'Edit Machinery' : 'Add New Machinery' }}</h2>
           <button @click="closeModals" class="modal-close">✕</button>
@@ -637,6 +788,14 @@ export default {
     const validationError = ref('')
     const filters = ref({ status: '', machinery_type: '' })
 
+    // Inventory modal v2 state
+    const invQ = ref('')
+    const invTypeF = ref('')
+    const invStatusF = ref('')
+    const invView = ref('table')
+    const invPg = ref(1)
+    const invPerPg = 10
+
     const machineryForm = ref({
       machinery_name: '', machinery_type: '', description: '',
       member_price: '', non_member_price: '', price_per_unit: '', unit_type: '', max_capacity: '',
@@ -692,6 +851,26 @@ export default {
         const barangayMatch = !adminFilters.value.barangay_id || machine.barangay_id === parseInt(adminFilters.value.barangay_id)
         return statusMatch && typeMatch && barangayMatch
       })
+    })
+
+    // Inventory modal v2 computed
+    const invUniqueTypes = computed(() => {
+      const s = new Set((inventory.value || []).map(m => m.machinery_type).filter(Boolean))
+      return [...s].sort()
+    })
+    const invFiltered = computed(() => {
+      const q = invQ.value.trim().toLowerCase()
+      return (inventory.value || []).filter(m => {
+        const qMatch = !q || (m.machinery_name || '').toLowerCase().includes(q) || (m.machinery_type || '').toLowerCase().includes(q)
+        const tMatch = !invTypeF.value || m.machinery_type === invTypeF.value
+        const sMatch = !invStatusF.value || m.status === invStatusF.value
+        return qMatch && tMatch && sMatch
+      })
+    })
+    const invTotalPg = computed(() => Math.max(1, Math.ceil(invFiltered.value.length / invPerPg)))
+    const invPaged = computed(() => {
+      const s = (invPg.value - 1) * invPerPg
+      return invFiltered.value.slice(s, s + invPerPg)
     })
 
     const applyAdminFilters = () => {
@@ -1087,7 +1266,9 @@ export default {
       getBarangayName, formatNumber, formatDate, formatDateTime,
       handleMachineryPictureChange, removeMachineryPicture, uploadMachineryPicture,
       handleImageError, handleImageLoad, machineryPictureInput, currentPictureFile, resetForm,
-      getImageUrl
+      getImageUrl,
+      invQ, invTypeF, invStatusF, invView, invPg, invTotalPg, invPaged,
+      invUniqueTypes, invFiltered
     }
   }
 }
@@ -1387,8 +1568,345 @@ export default {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  padding: 18px 20px 0;
-  margin-bottom: 0;
+  padding: 16px 20px 0;
+  margin-bottom: 12px;
+}
+
+/* ════════════════════════════════════════════════
+   INVENTORY MODAL v2 — Modern Glassmorphism UI
+   ════════════════════════════════════════════════ */
+
+/* Container */
+.inv2-modal {
+  padding: 0 !important;
+  overflow: hidden;
+  display: flex !important;
+  flex-direction: column;
+  width: min(88vw, 1020px) !important;
+  max-height: 88vh !important;
+  margin-left: clamp(18px, 5vw, 96px);
+  background: rgba(18, 32, 22, 0.92) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  border: 1px solid rgba(100, 220, 130, 0.14) !important;
+  box-shadow: 0 32px 72px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04) !important;
+}
+
+/* ── Header ── */
+.inv2-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 24px 18px;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  flex-shrink: 0;
+}
+.inv2-header-left {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.inv2-header-icon {
+  width: 42px; height: 42px;
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, rgba(74,222,128,0.18), rgba(34,197,94,0.08));
+  border: 1px solid rgba(74,222,128,0.28);
+  border-radius: 12px;
+  color: #4ade80;
+  flex-shrink: 0;
+}
+.inv2-title {
+  margin: 0; font-size: 19px; font-weight: 800; color: #f0fdf4; line-height: 1.2;
+}
+.inv2-subtitle {
+  margin: 2px 0 0; font-size: 11px; color: rgba(200,235,210,0.5);
+}
+.inv2-header-right {
+  display: flex; align-items: center; gap: 10px;
+}
+.inv2-view-toggle {
+  display: flex; background: rgba(255,255,255,0.05); border-radius: 9px;
+  border: 1px solid rgba(255,255,255,0.1); padding: 3px; gap: 2px;
+}
+.inv2-view-btn {
+  width: 32px; height: 28px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 7px; background: transparent; border: none;
+  color: rgba(200,235,210,0.5); cursor: pointer;
+  transition: all 0.18s ease;
+}
+.inv2-view-btn.active { background: rgba(74,222,128,0.2); color: #4ade80; }
+.inv2-view-btn:hover:not(.active) { background: rgba(255,255,255,0.07); color: rgba(200,235,210,0.9); }
+.inv2-close {
+  width: 36px; height: 36px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 9px; color: rgba(200,235,210,0.7);
+  cursor: pointer; transition: all 0.18s ease;
+}
+.inv2-close:hover { background: rgba(248,113,113,0.16); border-color: rgba(248,113,113,0.28); color: #fca5a5; }
+
+/* ── Toolbar ── */
+.inv2-toolbar {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 170px 170px auto;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 24px;
+  background: rgba(255,255,255,0.025);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  flex-shrink: 0;
+}
+.inv2-search {
+  position: relative; min-width: 0;
+  display: flex; align-items: center;
+}
+.inv2-search-ico {
+  position: absolute; left: 11px; color: rgba(200,235,210,0.45); pointer-events: none;
+}
+.inv2-search-input {
+  width: 100%; padding: 8px 32px 8px 32px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.11);
+  border-radius: 9px; color: #f0fdf4; font-size: 13px; outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.inv2-search-input::placeholder { color: rgba(200,235,210,0.38); }
+.inv2-search-input:focus {
+  border-color: rgba(74,222,128,0.45);
+  box-shadow: 0 0 0 3px rgba(74,222,128,0.1);
+}
+.inv2-clear-btn {
+  position: absolute; right: 10px;
+  background: none; border: none; color: rgba(200,235,210,0.5);
+  cursor: pointer; padding: 2px; display: flex;
+}
+.inv2-clear-btn:hover { color: #f0fdf4; }
+.inv2-select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.11);
+  border-radius: 9px; color: #f0fdf4; font-size: 13px; outline: none; cursor: pointer;
+}
+.inv2-select option { background: #1a3025; color: #f0fdf4; }
+.inv2-add-btn {
+  justify-self: end;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 18px;
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  border: none; border-radius: 9px;
+  color: #fff; font-size: 13px; font-weight: 700;
+  cursor: pointer; white-space: nowrap;
+  box-shadow: 0 2px 12px rgba(22,163,74,0.32);
+  transition: all 0.2s ease;
+}
+.inv2-add-btn:hover {
+  background: linear-gradient(135deg, #15803d, #166534);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 18px rgba(22,163,74,0.45);
+}
+.inv2-add-btn:active { transform: translateY(0); }
+
+/* ── Filter Chips ── */
+.inv2-chips {
+  display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  padding: 8px 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  flex-shrink: 0;
+}
+.inv2-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  background: rgba(74,222,128,0.12);
+  border: 1px solid rgba(74,222,128,0.24);
+  color: #86efac;
+}
+.inv2-chip-x {
+  background: none; border: none; color: #86efac; cursor: pointer;
+  display: flex; padding: 0; opacity: 0.7;
+}
+.inv2-chip-x:hover { opacity: 1; }
+.inv2-clear-all {
+  background: none; border: none; color: rgba(200,235,210,0.45);
+  font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px 6px;
+  text-decoration: underline;
+}
+.inv2-clear-all:hover { color: rgba(200,235,210,0.8); }
+
+/* ── Body ── */
+.inv2-body {
+  flex: 1; overflow-y: auto; overflow-x: hidden;
+  padding: 18px 24px 24px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* ── Table View ── */
+.inv2-table-wrap {
+  border-radius: 14px; overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.025);
+  backdrop-filter: blur(8px);
+}
+.inv2-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.inv2-table thead {
+  background: rgba(255,255,255,0.04);
+}
+.inv2-table th {
+  padding: 13px 14px;
+  font-size: 10px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: rgba(200,235,210,0.5);
+  white-space: nowrap;
+  text-align: center;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+.inv2-table td {
+  padding: 13px 14px; font-size: 13px;
+  color: #e8f5ee; vertical-align: middle;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.inv2-table tbody tr:last-child td { border-bottom: none; }
+.inv2-row { transition: background 0.15s ease; cursor: default; }
+.inv2-row-a td { background: rgba(255,255,255,0.01); }
+.inv2-row-b td { background: rgba(0,0,0,0.06); }
+.inv2-row:hover td { background: rgba(74,222,128,0.06) !important; }
+.inv2-id { font-size: 11px; font-weight: 700; color: rgba(200,235,210,0.45); }
+.inv2-name-wrap { display: flex; align-items: center; gap: 9px; }
+.inv2-machine-icon {
+  width: 28px; height: 28px;
+  background: rgba(74,222,128,0.1);
+  border: 1px solid rgba(74,222,128,0.18);
+  border-radius: 7px; display: flex; align-items: center; justify-content: center;
+  color: #4ade80; flex-shrink: 0;
+}
+.inv2-name { font-weight: 600; color: #f0fdf4; }
+.inv2-price { font-weight: 800; white-space: nowrap; }
+.inv2-price-main    { color: #9af0b5; }
+.inv2-price-member  { color: #4ade80; }
+.inv2-price-nonmember { color: #fb923c; }
+.inv2-unit { font-size: 10px; font-weight: 500; color: rgba(200,235,210,0.5); margin-left: 1px; }
+.inv2-cap  { font-size: 12px; color: rgba(200,235,210,0.7); }
+.inv2-na   { color: rgba(200,235,210,0.3); font-size: 13px; }
+
+/* ── Row Actions ── */
+.inv2-actions { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 120px; }
+.inv2-action-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-width: 42px;
+  min-height: 38px;
+  padding: 8px 10px; border-radius: 10px;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+  border: 1px solid transparent; transition: all 0.18s ease; white-space: nowrap;
+}
+.inv2-btn-edit {
+  background: rgba(59,130,246,0.12); color: #93c5fd; border-color: rgba(59,130,246,0.22);
+}
+.inv2-btn-edit:hover { background: rgba(59,130,246,0.24); transform: translateY(-1px); }
+.inv2-btn-del {
+  background: rgba(239,68,68,0.1); color: #fca5a5; border-color: rgba(239,68,68,0.2);
+}
+.inv2-btn-del:hover { background: rgba(239,68,68,0.22); transform: translateY(-1px); }
+
+/* ── Card View ── */
+.inv2-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+.inv2-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 14px; overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.inv2-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  border-color: rgba(74,222,128,0.2);
+}
+.inv2-card-img {
+  height: 110px; position: relative;
+  background: linear-gradient(135deg, rgba(18,46,28,0.9), rgba(28,56,38,0.9));
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+.inv2-card-img img { width: 100%; height: 100%; object-fit: cover; }
+.inv2-card-img-fallback { color: rgba(100,200,130,0.35); }
+.inv2-card-status-badge {
+  position: absolute; top: 8px; right: 8px; font-size: 10px !important; padding: 3px 9px !important;
+}
+.inv2-card-body { padding: 13px 14px 14px; }
+.inv2-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.inv2-card-name { font-size: 14px; font-weight: 700; color: #f0fdf4; flex: 1; min-width: 0; word-break: break-word; }
+.inv2-card-id { font-size: 10px; color: rgba(200,235,210,0.4); margin-bottom: 10px; }
+.inv2-card-pricing { display: flex; flex-direction: column; gap: 5px; margin-bottom: 8px; }
+.inv2-card-price-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.inv2-card-price-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(200,235,210,0.45); }
+.inv2-card-cap {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 11px; color: rgba(200,235,210,0.55); margin-bottom: 12px;
+}
+.inv2-card-actions { display: flex; gap: 8px; }
+.inv2-card-actions .inv2-action-btn { flex: 1; justify-content: center; padding: 8px; }
+
+/* ── Empty State ── */
+.inv2-empty {
+  text-align: center; padding: 52px 20px; color: rgba(200,235,210,0.4);
+  font-size: 14px; display: flex; flex-direction: column; align-items: center;
+}
+
+/* ── Pagination ── */
+.inv2-pagination { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 4px 0; }
+.inv2-pg-btn {
+  width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+  border-radius: 9px; background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1); color: #f0fdf4;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.inv2-pg-btn:hover:not(:disabled) { background: rgba(74,222,128,0.15); border-color: rgba(74,222,128,0.28); }
+.inv2-pg-btn:disabled { opacity: 0.28; cursor: not-allowed; }
+.inv2-pg-info { font-size: 13px; font-weight: 600; color: rgba(200,235,210,0.55); min-width: 52px; text-align: center; }
+
+/* ── Mobile FAB ── */
+.inv2-fab {
+  display: none;
+  position: absolute; bottom: 22px; right: 22px;
+  width: 52px; height: 52px; border-radius: 9999px;
+  background: linear-gradient(135deg, #16a34a, #15803d);
+  border: none; color: #fff;
+  box-shadow: 0 4px 16px rgba(22,163,74,0.5);
+  align-items: center; justify-content: center;
+  cursor: pointer; z-index: 10;
+  transition: all 0.2s ease;
+}
+.inv2-fab:hover { box-shadow: 0 6px 22px rgba(22,163,74,0.65); transform: scale(1.06); }
+
+@media (max-width: 1120px) {
+  .inv2-toolbar {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .inv2-add-btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .inv2-fab { display: flex; }
+  .inv2-add-btn { display: none; }
+  .inv2-modal {
+    max-height: 95vh !important;
+    width: min(96vw, 96vw) !important;
+    margin-left: 0;
+  }
+  .inv2-toolbar { grid-template-columns: 1fr; align-items: stretch; }
+  .inv2-table-wrap { overflow-x: auto; }
+  .inv2-table th, .inv2-table td { white-space: nowrap; }
+  .inv2-cards-grid { grid-template-columns: 1fr; }
+  .modal-form-content { margin-top: 8px; }
 }
 
 .standalone-actions {
@@ -1430,6 +1948,16 @@ export default {
   color: var(--text-main);
   font-size: 14px;
   line-height: 1.45;
+}
+
+.inventory-table th {
+  font-size: 12.5px;
+  letter-spacing: 0.7px;
+}
+
+.inventory-table td {
+  font-size: 15px;
+  line-height: 1.55;
 }
 
 .bookings-table tbody tr,
@@ -1509,18 +2037,20 @@ export default {
   grid-template-columns: minmax(96px, 108px) minmax(0, 1fr);
   align-items: start;
   gap: 10px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .price-label {
   font-weight: 700;
   color: var(--text-soft);
+  font-size: 13px;
 }
 
 .price-value {
   font-weight: 800;
   color: #9af0b5;
   word-break: break-word;
+  font-size: 14.5px;
 }
 
 .badge,
@@ -1530,9 +2060,9 @@ export default {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
@@ -1542,6 +2072,7 @@ export default {
 .badge-warning { background: rgba(251, 191, 36, 0.18); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.24); }
 .badge-info { background: rgba(129, 140, 248, 0.18); color: #c7d2fe; border: 1px solid rgba(129, 140, 248, 0.24); }
 .badge-success { background: rgba(74, 222, 128, 0.18); color: #bbf7d0; border: 1px solid rgba(74, 222, 128, 0.24); }
+.badge-default { background: rgba(203, 213, 225, 0.14); color: #dbe4ec; border: 1px solid rgba(203, 213, 225, 0.2); }
 
 .status-success { background: rgba(74, 222, 128, 0.18); color: #bbf7d0; border: 1px solid rgba(74, 222, 128, 0.24); }
 .status-info { background: rgba(96, 165, 250, 0.18); color: #bfdbfe; border: 1px solid rgba(96, 165, 250, 0.24); }
@@ -1698,6 +2229,10 @@ export default {
   border-radius: 22px;
   border: 1px solid var(--line-soft);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+}
+
+.modal-form-content {
+  margin-top: 14px;
 }
 
 .modal-large { max-width: 820px; }

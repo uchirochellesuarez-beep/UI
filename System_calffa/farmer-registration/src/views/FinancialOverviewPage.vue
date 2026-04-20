@@ -6,7 +6,7 @@
         <h1 class="page-title">
           Financial Overview
         </h1>
-        <p class="page-subtitle">System-wide financial metrics, income, expenses, and savings breakdown</p>
+        <h2 class="page-subtitle">System-wide financial metrics, income, expenses, and savings breakdown</h2>
       </div>
       <div class="header-actions">
         <button class="export-btn" @click="exportReport('csv')">📥 Export CSV</button>
@@ -286,7 +286,7 @@ const paymentHistory = ref([])
 const paymentFilter = ref('all')
 
 // Keep chart size fixed to avoid distortion
-const chartSize = ref(260)
+const chartSize = ref(160)
 
 // Computed values from real data
 const totalLoansDisbursed = computed(() => {
@@ -645,7 +645,7 @@ onMounted(async () => {
 /* Container and base layout */
 .financial-overview-container {
   min-height: calc(100vh - 70px);
-  padding: clamp(18px, 2vw, 28px);
+  padding: 28px 20px 20px;
   max-width: 1280px;
   margin: 0 auto;
   background: #f9fafb;
@@ -656,9 +656,14 @@ onMounted(async () => {
 .page-header {
   display: grid;
   grid-template-columns: 1fr;
-  gap: clamp(14px, 2vw, 24px);
+  gap: 16px;
   align-items: start;
-  margin-bottom: clamp(20px, 2.4vw, 30px);
+  margin-bottom: 20px;
+  padding: 20px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: 1px solid #e5e7eb;
 }
 
 .page-header-left {
@@ -669,7 +674,7 @@ onMounted(async () => {
 }
 
 .page-title {
-  font-size: clamp(30px, 3vw, 38px);
+  font-size: 34px;
   line-height: 1.1;
   font-weight: 800;
   color: #111827;
@@ -678,11 +683,12 @@ onMounted(async () => {
 }
 
 .page-subtitle {
-  font-size: clamp(15px, 1.2vw, 17px);
-  line-height: 1.55;
-  color: #6b7280;
-  margin: 0;
-  max-width: 720px;
+  font-size: 20px;
+  line-height: 1.4;
+  color: #374151;
+  margin: 8px 0 0 0;
+  font-weight: 600;
+  font-family: 'Poppins', sans-serif;
 }
 
 .header-actions {
@@ -722,8 +728,8 @@ onMounted(async () => {
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: clamp(16px, 1.8vw, 22px);
-  margin-bottom: clamp(20px, 2vw, 28px);
+  gap: 16px;
+  margin-bottom: 20px;
 }
 
 @media (max-width: 1024px) {
@@ -741,10 +747,10 @@ onMounted(async () => {
   background: white;
   border-radius: 14px;
   min-height: 112px;
-  padding: clamp(18px, 1.8vw, 24px);
+  padding: 18px;
   display: flex;
   align-items: center;
-  gap: clamp(14px, 1.6vw, 18px);
+  gap: 16px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   border: 1px solid #e5e7eb;
 }
@@ -771,7 +777,7 @@ onMounted(async () => {
 
 .stat-label {
   font-size: 13px;
-  color: #6b7280;
+  color: #ffffff;
   margin: 0;
 }
 
@@ -780,52 +786,58 @@ onMounted(async () => {
   font-weight: 800;
   font-family: 'Poppins', sans-serif;
   letter-spacing: -0.2px;
+  color: #ffffff;
 }
 
-.stat-value.income { color: #10b981; }
-.stat-value.expense { color: #ef4444; }
-.stat-value.savings { color: #3b82f6; }
+.stat-value.income { color: #ffffff; }
+.stat-value.expense { color: #ffffff; }
+.stat-value.savings { color: #ffffff; }
 
 /* Charts section */
 .charts-section {
-  background: white;
-  border-radius: 14px;
-  padding: clamp(20px, 2vw, 28px);
-  margin-bottom: clamp(20px, 2vw, 28px);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-  border: 1px solid #e5e7eb;
+  background: linear-gradient(135deg, rgba(6, 37, 26, 0.96), rgba(12, 78, 58, 0.96));
+  border-radius: 28px;
+  padding: 28px;
+  margin-bottom: 26px;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px);
+}
+
+.chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .chart-title {
-  font-size: 18px;
+  font-size: 22px;
   font-weight: 800;
-  margin: 0 0 14px 0;
-  color: #111827;
+  margin: 0 auto;
+  color: #e6ffed;
+  text-align: center;
 }
 
-/* Ensures exact circle: the wrapper locks aspect ratio and prevents stretching */
+/* Ensures the wrapper gives the donut component enough room for left/right layout */
 .donut-wrap {
   width: 100%;
-  max-width: 360px;         /* optional cap */
+  max-width: 520px;
   margin: 0 auto;
-  aspect-ratio: 1 / 1;      /* guarantees 1:1 box */
-  display: grid;
-  place-items: center;      /* center the chart */
-  /* Prevent child from stretching oddly */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px 0;
 }
 .donut-wrap > * {
   width: 100%;
-  height: 100%;
   max-width: 100%;
-  max-height: 100%;
-  /* If DonutChart uses SVG, this keeps perfect circle when parent changes */
 }
 
 /* Table section */
 .financial-table-section {
   background: white;
   border-radius: 14px;
-  padding: clamp(20px, 2vw, 28px);
+  padding: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   border: 1px solid #e5e7eb;
 }
@@ -902,26 +914,26 @@ onMounted(async () => {
 
 .financial-table td {
   font-size: 13.5px;
-  color: #111827;
+  color: #ffffff;
 }
 
 .financial-table td.income {
-  color: #10b981;
+  color: #ffffff;
   font-weight: 700;
 }
 
 .financial-table td.expense {
-  color: #ef4444;
+  color: #ffffff;
   font-weight: 700;
 }
 
 .financial-table td.positive {
-  color: #10b981;
+  color: #ffffff;
   font-weight: 700;
 }
 
 .financial-table td.negative {
-  color: #ef4444;
+  color: #ffffff;
   font-weight: 700;
 }
 
@@ -929,8 +941,8 @@ onMounted(async () => {
 .info-section {
   background: white;
   border-radius: 14px;
-  padding: clamp(20px, 2vw, 28px);
-  margin-bottom: clamp(20px, 2vw, 28px);
+  padding: 20px;
+  margin-bottom: 20px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
   border: 1px solid #e5e7eb;
 }
@@ -996,7 +1008,7 @@ onMounted(async () => {
 
 .section-stats {
   display: flex;
-  gap: clamp(16px, 2vw, 24px);
+  gap: 16px;
   margin-bottom: 18px;
   flex-wrap: wrap;
 }
@@ -1009,96 +1021,106 @@ onMounted(async () => {
 
 .summary-stat .stat-label {
   font-size: 13px;
-  color: #6b7280;
+  color: #ffffff;
 }
 
 .summary-stat .stat-value {
   font-size: 20px;
   font-weight: 800;
   font-family: 'Poppins', sans-serif;
+  color: #ffffff;
 }
 
 .summary-stat .stat-value.approved {
-  color: #f59e0b;
+  color: #ffffff;
 }
 
 .summary-stat .stat-value.partial {
-  color: #3b82f6;
+  color: #ffffff;
 }
 
 .summary-stat .stat-value.warning {
-  color: #ef4444;
+  color: #ffffff;
 }
 
 .summary-stat .stat-value.success {
-  color: #10b981;
+  color: #ffffff;
 }
 
 .data-table-container {
   overflow-x: auto;
-  border-radius: 12px;
+  border-radius: 10px;
+  border: 1px solid #b5cec7;
+  background: #cfe0da;
 }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
   table-layout: auto;
+  background: #cfe0da;
 }
 
 .data-table th,
 .data-table td {
-  padding: 14px 12px;
+  padding: 18px 16px;
   text-align: left;
-  border-bottom: 1px solid #f3f4f6;
+  border: 1px solid #b5cec7;
 }
 
 .data-table th {
-  background: #f9fafb;
+  background: #b9d0ca;
   font-weight: 700;
-  font-size: 12px;
-  color: #6b7280;
-  border-bottom: 2px solid #e5e7eb;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  font-size: 13px;
+  color: #2c4a42;
+  text-transform: none;
+  letter-spacing: 0;
+  text-align: center;
+  white-space: nowrap;
 }
 
 .data-table td {
   font-size: 13.5px;
-  color: #374151;
+  color: #2c4a42;
+  text-align: left;
+  background: #cfe0da;
+  vertical-align: middle;
 }
 
 .data-table .farmer-name {
-  font-weight: 600;
-  color: #111827;
+  font-weight: 700;
+  color: #1a3830;
 }
 
 .data-table .amount {
   text-align: right;
   font-weight: 700;
   font-family: 'Courier New', monospace;
+  color: #2c4a42;
 }
 
 .data-table .amount.highlight {
-  color: #3b82f6;
+  color: #1d6fad;
 }
 
 .data-table .amount.warning {
-  color: #ef4444;
+  color: #c0392b;
 }
 
 .data-table .amount.success {
-  color: #10b981;
+  color: #1a7a45;
 }
 
-.data-table .loading-row,
-.data-table .empty-row {
+.data-table .loading-row td,
+.data-table .empty-row td {
   text-align: center;
-  color: #9ca3af;
+  color: #5e8a82;
   font-style: italic;
+  padding: 32px 16px;
 }
 
-.data-table .data-row:hover {
-  background: #f9fafb;
+.data-table .data-row:hover td {
+  background: #bdd6cf;
 }
 
 /* Print styles */
