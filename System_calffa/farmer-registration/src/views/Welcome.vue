@@ -76,7 +76,7 @@ const actionCards = [
   },
   {
     title: 'Announcements',
-    description: 'Important announcements and notifications from CALFFA',
+    description: 'Important announcements and notifications from CaLFFA',
     icon: '📢',
     route: '/announcement',
     gradient: 'gradient-red'

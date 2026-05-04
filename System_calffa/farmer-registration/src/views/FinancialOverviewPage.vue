@@ -977,16 +977,17 @@ onMounted(async () => {
 
 .section-badge {
   padding: 6px 14px;
-  background: #f3f4f6;
-  color: #374151;
+  background: rgba(33, 68, 51, 0.9);
+  color: #dcfce7;
+  border: 1px solid rgba(120, 201, 158, 0.35);
   border-radius: 8px;
   font-size: 13px;
   font-weight: 700;
 }
 
 .section-badge.success {
-  background: #d1fae5;
-  color: #065f46;
+  background: rgba(31, 92, 63, 0.92);
+  color: #d7ffe8;
 }
 
 .print-btn {
@@ -1049,78 +1050,81 @@ onMounted(async () => {
 
 .data-table-container {
   overflow-x: auto;
-  border-radius: 10px;
-  border: 1px solid #b5cec7;
-  background: #cfe0da;
+  border-radius: 16px;
+  border: 1px solid rgba(165, 220, 185, 0.2);
+  background: linear-gradient(145deg, rgba(19, 41, 31, 0.96), rgba(15, 32, 25, 0.98));
+  box-shadow: inset 0 1px 0 rgba(226, 255, 238, 0.06);
 }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
   table-layout: auto;
-  background: #cfe0da;
+  background: rgba(18, 40, 30, 0.96);
 }
 
 .data-table th,
 .data-table td {
   padding: 18px 16px;
   text-align: left;
-  border: 1px solid #b5cec7;
+  border: 1px solid rgba(156, 212, 180, 0.14);
 }
 
 .data-table th {
-  background: #b9d0ca;
-  font-weight: 700;
-  font-size: 13px;
-  color: #2c4a42;
+  background: linear-gradient(135deg, rgba(64, 128, 92, 0.42), rgba(49, 102, 78, 0.38));
+  font-weight: 800;
+  font-size: 14.5px;
+  line-height: 1.35;
+  color: #d8fbe6;
   text-transform: none;
-  letter-spacing: 0;
+  letter-spacing: 0.01em;
   text-align: center;
   white-space: nowrap;
 }
 
 .data-table td {
   font-size: 13.5px;
-  color: #2c4a42;
+  color: #effff5;
   text-align: left;
-  background: #cfe0da;
+  background: rgba(17, 36, 28, 0.88);
   vertical-align: middle;
 }
 
 .data-table .farmer-name {
   font-weight: 700;
-  color: #1a3830;
+  color: #f6fff9;
 }
 
 .data-table .amount {
   text-align: right;
   font-weight: 700;
   font-family: 'Courier New', monospace;
-  color: #2c4a42;
+  color: #f2fff7;
 }
 
 .data-table .amount.highlight {
-  color: #1d6fad;
+  color: #7ee7ff;
 }
 
 .data-table .amount.warning {
-  color: #c0392b;
+  color: #ff9b9b;
 }
 
 .data-table .amount.success {
-  color: #1a7a45;
+  color: #95f2b8;
 }
 
 .data-table .loading-row td,
 .data-table .empty-row td {
   text-align: center;
-  color: #5e8a82;
+  color: #bbdec8;
   font-style: italic;
   padding: 32px 16px;
+  background: rgba(20, 42, 32, 0.9);
 }
 
 .data-table .data-row:hover td {
-  background: #bdd6cf;
+  background: rgba(43, 82, 61, 0.72);
 }
 
 /* Print styles */
@@ -1176,6 +1180,10 @@ onMounted(async () => {
   .financial-table th,
   .financial-table td {
     padding: 12px 10px;
+  }
+
+  .data-table th {
+    font-size: 12.8px;
   }
 }
 

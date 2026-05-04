@@ -1,6 +1,6 @@
 <template>
-  <div class="authenticated-layout">
-    <div class="backdrop-dashboard backdrop-theme"></div>
+  <div class="authenticated-layout" :class="{ 'farmer-theme': isFarmer }">
+    <div class="backdrop-dashboard" :class="isFarmer ? 'backdrop-theme-farmer' : 'backdrop-theme'"></div>
     <TopHeader />
     <Sidebar />
     <main class="main-content-wrapper">
@@ -12,8 +12,13 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useAuthStore } from '../stores/authStore'
 import TopHeader from '../components/TopHeader.vue'
 import Sidebar from '../components/Sidebar.vue'
+
+const authStore = useAuthStore()
+const isFarmer = computed(() => authStore.currentUser?.role === 'farmer')
 </script>
 
 <style scoped>
@@ -36,6 +41,10 @@ import Sidebar from '../components/Sidebar.vue'
   bottom: 0;
   z-index: 0;
   pointer-events: none;
+}
+
+.authenticated-layout.farmer-theme .main-content {
+  background: linear-gradient(180deg, rgba(42, 30, 19, 0.1), rgba(54, 40, 25, 0.08));
 }
 
 /* Main content wrapper - accounts for sidebar */

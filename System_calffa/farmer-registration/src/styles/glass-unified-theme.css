@@ -607,6 +607,288 @@ canvas {
   }
 }
 
+/* =============================================
+   DASHBOARD BOXES — Remove white highlight border
+   ============================================= */
+.dashboard-container .stat-card {
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: #202f24 !important;
+  box-shadow:
+    12px 12px 22px rgba(8, 13, 10, 0.5),
+    -10px -10px 20px rgba(44, 63, 48, 0.48) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.dashboard-container .glass-chart-card {
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: #1f3024 !important;
+  box-shadow:
+    14px 14px 26px rgba(8, 13, 10, 0.55),
+    -12px -12px 24px rgba(43, 62, 47, 0.52) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.dashboard-container .header-time-card {
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: #25382b !important;
+  box-shadow:
+    10px 10px 18px rgba(8, 14, 10, 0.58),
+    -8px -8px 16px rgba(44, 63, 48, 0.5) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.dashboard-container .filter-panel {
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: #1f3024 !important;
+  box-shadow:
+    12px 12px 22px rgba(8, 13, 10, 0.52),
+    -10px -10px 20px rgba(43, 62, 47, 0.5) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.dashboard-container .analytics-section {
+  border: none !important;
+  background: linear-gradient(135deg, #17231b 0%, #1f3125 28%, #294032 58%, #345343 100%) !important;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.dashboard-container .dashboard-header {
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
+  background: #1d2b21 !important;
+  box-shadow:
+    16px 16px 30px rgba(8, 14, 10, 0.55),
+    -14px -14px 28px rgba(42, 61, 46, 0.5) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* =============================================
+   BLOCKCHAIN — Remove white highlight
+   ============================================= */
+.blockchain-audit-page .summary-card {
+  background: rgba(28, 42, 33, 0.90) !important;
+  border: 1px solid rgba(190, 235, 203, 0.14) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.blockchain-audit-page .summary-card.valid {
+  border-color: rgba(74, 222, 128, 0.35) !important;
+  background: linear-gradient(145deg, rgba(74, 222, 128, 0.10), rgba(28, 42, 33, 0.90)) !important;
+}
+
+.blockchain-audit-page .summary-card.tampered {
+  border-color: rgba(248, 113, 113, 0.35) !important;
+  background: linear-gradient(145deg, rgba(248, 113, 113, 0.10), rgba(28, 42, 33, 0.90)) !important;
+}
+
+.blockchain-audit-page .page-header {
+  background: rgba(25, 38, 29, 0.92) !important;
+  border: 1px solid rgba(190, 235, 203, 0.14) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.blockchain-audit-page .table-wrap {
+  background: rgba(25, 38, 29, 0.88) !important;
+  border: 1px solid rgba(190, 235, 203, 0.12) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.blockchain-audit-page .summary-grid {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* =============================================
+   FARMERS TABLE — Remove white blend on boxes
+   ============================================= */
+.farmer-table-page .tabs-container,
+.farmer-table-page .rejected-card,
+.farmer-table-page .table-wrap,
+.farmer-table-page .section-card,
+.farmer-table-page .role-tabs,
+.farmer-table-page .modal-content,
+.farmer-table-page .members-table,
+.farmer-table-page .table-container {
+  background: linear-gradient(145deg, rgba(23, 36, 28, 0.96), rgba(16, 27, 21, 0.95)) !important;
+  border: 1px solid rgba(126, 184, 145, 0.24) !important;
+  box-shadow: 0 10px 24px rgba(6, 12, 9, 0.42) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.farmer-table-page .tab-btn,
+.farmer-table-page .role-tab,
+.farmer-table-page .refresh-btn,
+.farmer-table-page .search-input,
+.farmer-table-page .role-select,
+.farmer-table-page .edit-input {
+  background: rgba(18, 31, 24, 0.92) !important;
+  border: 1px solid rgba(126, 184, 145, 0.28) !important;
+  color: #dcfce7 !important;
+  box-shadow: none !important;
+}
+
+.farmer-table-page .tab-btn:hover,
+.farmer-table-page .role-tab:hover,
+.farmer-table-page .refresh-btn:hover {
+  background: rgba(25, 42, 32, 0.96) !important;
+  color: #ecfdf5 !important;
+}
+
+.farmer-table-page .tab-btn.active,
+.farmer-table-page .role-tab.active {
+  background: linear-gradient(135deg, rgba(16, 129, 67, 0.92), rgba(5, 150, 105, 0.88)) !important;
+  border-color: rgba(134, 239, 172, 0.5) !important;
+  color: #f0fdf4 !important;
+}
+
+.farmer-table-page .section-title,
+.farmer-table-page .rejected-title,
+.farmer-table-page .state-text,
+.farmer-table-page .td-muted,
+.farmer-table-page .detail-value,
+.farmer-table-page .member-name,
+.farmer-table-page .modal-title,
+.farmer-table-page .members-table th,
+.farmer-table-page .members-table td,
+.farmer-table-page .rej-table td {
+  color: #dcfce7 !important;
+}
+
+.farmer-table-page .rej-table tbody tr:nth-child(even) td,
+.farmer-table-page .members-table tbody tr:nth-child(even) td {
+  background: rgba(255, 255, 255, 0.02) !important;
+}
+
+.farmer-table-page .rej-table tbody tr:hover td,
+.farmer-table-page .members-table tbody tr:hover td {
+  background: rgba(74, 222, 128, 0.08) !important;
+}
+
+.farmer-table-page .avatar-placeholder,
+.farmer-table-page .role-badge {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(126, 184, 145, 0.26) !important;
+  color: #dcfce7 !important;
+}
+
+/* =============================================
+   SHARE CAPITAL — Remove white highlight
+   ============================================= */
+.page-container .page-header {
+  background: rgba(25, 38, 29, 0.92) !important;
+  border: 1px solid rgba(190, 235, 203, 0.13) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.page-container .card {
+  background: rgba(28, 42, 33, 0.90) !important;
+  border: 1px solid rgba(190, 235, 203, 0.13) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.page-container .stat-card {
+  background: rgba(28, 42, 33, 0.90) !important;
+  border: 1px solid rgba(190, 235, 203, 0.13) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.page-container .table-container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.page-container .stats-grid {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.page-container .empty-state {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* =============================================
+   MACHINERY FINANCIAL — Remove white highlight
+   ============================================= */
+.financial-container .summary-card {
+  background: linear-gradient(145deg, rgba(32, 48, 37, 0.96), rgba(24, 36, 28, 0.94)) !important;
+  border: 1px solid rgba(190, 235, 203, 0.24) !important;
+  box-shadow:
+    12px 12px 24px rgba(8, 13, 10, 0.52),
+    0 0 0 1px rgba(20, 32, 24, 0.5),
+    inset 0 -20px 24px rgba(0, 0, 0, 0.2) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.financial-container .page-header {
+  background: linear-gradient(135deg, rgba(28, 41, 31, 0.94) 0%, rgba(35, 54, 40, 0.9) 56%, rgba(48, 78, 62, 0.84) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    18px 18px 34px rgba(8, 14, 10, 0.5),
+    -14px -14px 26px rgba(42, 61, 46, 0.4) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.financial-container .tab-content {
+  background: rgba(29, 43, 33, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    14px 14px 26px rgba(8, 13, 10, 0.5),
+    0 0 0 1px rgba(20, 32, 24, 0.45),
+    inset 0 -26px 30px rgba(0, 0, 0, 0.2) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.financial-container .tabs-container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.financial-container .table-container {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 @media (max-width: 768px) {
   :is(.dashboard-container, .financial-container, .blockchain-audit-page, .page-container, .farmer-table-page, .financial-overview-container, .edit-profile-page, .min-h-screen) {
     border-radius: 16px;

@@ -1,19 +1,9 @@
 <template>
-  <header class="top-header">
-    <div class="backdrop-header backdrop-theme"></div>
+  <header :class="['top-header', { 'farmer-theme': isFarmer }]">
+    <div class="backdrop-header" :class="isFarmer ? 'backdrop-theme-farmer' : 'backdrop-theme'"></div>
     <div class="header-content">
       <!-- Right: User Controls -->
       <div class="user-controls">
-        <!-- Theme Toggle -->
-        <button
-          class="icon-btn theme-toggle-btn"
-          @click="toggleTheme"
-          :title="isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'"
-          :aria-label="isDarkMode ? 'Switch to light mode' : 'Switch to dark mode'"
-        >
-          <span class="theme-icon" aria-hidden="true">{{ isDarkMode ? '☀️' : '🌙' }}</span>
-        </button>
-
         <!-- Notifications -->
         <div class="notification-container">
           <button class="icon-btn notification-btn" :class="{ 'has-unread': notificationCount > 0 }" @click="toggleNotifications" title="Notifications">
@@ -149,7 +139,6 @@ const systemStatus = ref(true)
 const showNotifications = ref(false)
 const notificationsRef = ref(null)
 const showLogoutConfirm = ref(false)
-const isDarkMode = ref(false)
 
 // Unified notifications array (Facebook-style)
 const notifications = ref([])
@@ -157,6 +146,7 @@ const unreadCount = ref(0)
 
 // Role check
 const userRole = computed(() => authStore.currentUser?.role)
+const isFarmer = computed(() => userRole.value === 'farmer')
 const isAdminRole = computed(() => ['admin', 'treasurer', 'president'].includes(userRole.value))
 
 const userName = computed(() => authStore.currentUser?.full_name || 'Juan Dela Cruz')
@@ -381,16 +371,6 @@ const markAllAsRead = async () => {
   }
 }
 
-const applyTheme = (isDark) => {
-  document.body.classList.toggle('glass-dark', isDark)
-  localStorage.setItem('calffa-theme', isDark ? 'dark' : 'light')
-}
-
-const toggleTheme = () => {
-  isDarkMode.value = !isDarkMode.value
-  applyTheme(isDarkMode.value)
-}
-
 const toggleNotifications = () => {
   showNotifications.value = !showNotifications.value
   if (showNotifications.value) {
@@ -423,14 +403,6 @@ const confirmLogout = () => {
 }
 
 onMounted(() => {
-  const storedTheme = localStorage.getItem('calffa-theme')
-  if (storedTheme) {
-    isDarkMode.value = storedTheme === 'dark'
-  } else {
-    isDarkMode.value = window.matchMedia('(prefers-color-scheme: dark)').matches
-  }
-  applyTheme(isDarkMode.value)
-
   // Load notifications on mount
   loadNotifications()
   
@@ -453,15 +425,21 @@ onMounted(() => {
   left: 0;
   right: 0;
   height: 70px;
-  background: linear-gradient(105deg, #f8fafc 0%, #eef2f7 52%, #ffffff 100%);
-  border-bottom: 1px solid rgba(148, 163, 184, 0.35);
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+  background: linear-gradient(110deg, rgba(16, 58, 41, 0.98) 0%, rgba(12, 47, 34, 0.98) 52%, rgba(10, 40, 29, 0.98) 100%);
+  border-bottom: 1px solid rgba(126, 182, 149, 0.32);
+  box-shadow: 0 8px 22px rgba(4, 12, 8, 0.42);
   z-index: 1000;
   /* Ensure header stays fixed and doesn't move */
   will-change: transform;
   backface-visibility: hidden;
   transform: translateZ(0);
   position: fixed !important;
+}
+
+.top-header.farmer-theme {
+  background: linear-gradient(110deg, rgba(92, 60, 37, 0.98) 0%, rgba(74, 50, 33, 0.98) 52%, rgba(58, 40, 27, 0.98) 100%);
+  border-bottom: 1px solid rgba(210, 170, 125, 0.34);
+  box-shadow: 0 8px 22px rgba(24, 15, 10, 0.48);
 }
 
 .header-content {
@@ -624,16 +602,6 @@ onMounted(() => {
   position: relative;
 }
 
-.theme-toggle-btn {
-  border-color: rgba(255, 230, 186, 0.45);
-}
-
-.theme-icon {
-  font-size: 18px;
-  line-height: 1;
-  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
-}
-
 .user-controls {
   display: flex;
   align-items: center;
@@ -692,8 +660,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(126, 157, 135, 0.34);
-  background: rgba(24, 38, 31, 0.88);
+  border: 1px solid rgba(120, 180, 145, 0.38);
+  background: linear-gradient(140deg, rgba(14, 43, 31, 0.94), rgba(10, 30, 22, 0.94));
   border-radius: 14px;
   color: #d4e9dc;
   cursor: pointer;
@@ -705,14 +673,33 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
+.top-header.farmer-theme .icon-btn {
+  border: 1px solid rgba(212, 178, 138, 0.4);
+  background: linear-gradient(140deg, rgba(76, 49, 31, 0.95), rgba(58, 37, 24, 0.95));
+  color: #f7e9d8;
+  box-shadow:
+    8px 8px 16px rgba(20, 12, 8, 0.56),
+    -6px -6px 12px rgba(108, 75, 48, 0.28),
+    inset 1px 1px 0 rgba(233, 206, 173, 0.12);
+}
+
 .icon-btn:hover {
-  background: rgba(31, 47, 39, 0.94);
-  border-color: rgba(157, 194, 171, 0.5);
+  background: linear-gradient(140deg, rgba(19, 54, 39, 0.98), rgba(14, 39, 29, 0.98));
+  border-color: rgba(167, 218, 188, 0.56);
   transform: translateY(-2px);
   box-shadow:
     10px 10px 18px rgba(7, 11, 9, 0.6),
     -8px -8px 14px rgba(46, 67, 54, 0.44),
     inset 1px 1px 0 rgba(175, 208, 188, 0.16);
+}
+
+.top-header.farmer-theme .icon-btn:hover {
+  background: linear-gradient(140deg, rgba(88, 58, 37, 0.98), rgba(67, 45, 29, 0.98));
+  border-color: rgba(234, 201, 160, 0.62);
+  box-shadow:
+    10px 10px 18px rgba(18, 10, 7, 0.6),
+    -8px -8px 14px rgba(117, 80, 53, 0.32),
+    inset 1px 1px 0 rgba(242, 216, 186, 0.17);
 }
 
 .icon-btn:focus-visible {
@@ -736,8 +723,18 @@ onMounted(() => {
   background: rgba(18, 53, 44, 0.95);
 }
 
+.top-header.farmer-theme .notification-btn.has-unread {
+  color: #ffe6b8;
+  border-color: rgba(245, 179, 86, 0.5);
+  background: rgba(95, 62, 35, 0.96);
+}
+
 .notification-btn.has-unread:hover {
   background: rgba(23, 69, 57, 0.95);
+}
+
+.top-header.farmer-theme .notification-btn.has-unread:hover {
+  background: rgba(117, 76, 44, 0.96);
 }
 
 @media (max-width: 768px) {
@@ -806,47 +803,73 @@ onMounted(() => {
 .user-profile {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 14px 8px 10px;
+  gap: 12px;
+  padding: 6px 14px 6px 8px;
   border-radius: 16px;
-  border: 1px solid rgba(126, 157, 135, 0.36);
-  background: linear-gradient(145deg, rgba(30, 47, 39, 0.95), rgba(23, 37, 31, 0.94));
+  border: 1px solid rgba(118, 176, 142, 0.42);
+  background: linear-gradient(145deg, rgba(13, 36, 27, 0.98), rgba(10, 28, 21, 0.97));
   box-shadow:
-    10px 10px 18px rgba(8, 12, 10, 0.56),
-    -8px -8px 14px rgba(43, 62, 50, 0.42),
-    inset 1px 1px 0 rgba(173, 207, 186, 0.14);
+    10px 10px 18px rgba(5, 10, 8, 0.62),
+    -8px -8px 14px rgba(22, 49, 36, 0.46),
+    inset 1px 1px 0 rgba(171, 224, 193, 0.12);
   transition: all 0.22s ease;
   cursor: pointer;
   flex-shrink: 0;
+  min-height: 56px;
+}
+
+.top-header.farmer-theme .user-profile {
+  border: 1px solid rgba(212, 180, 141, 0.46);
+  background: linear-gradient(145deg, rgba(70, 45, 30, 0.98), rgba(55, 35, 24, 0.98));
+  box-shadow:
+    10px 10px 18px rgba(19, 12, 8, 0.62),
+    -8px -8px 14px rgba(100, 70, 46, 0.35),
+    inset 1px 1px 0 rgba(237, 211, 179, 0.13);
 }
 
 .user-profile:hover {
-  background: linear-gradient(145deg, rgba(36, 56, 46, 0.98), rgba(26, 41, 34, 0.96));
+  background: linear-gradient(145deg, rgba(18, 45, 33, 0.99), rgba(14, 33, 25, 0.98));
   transform: translateY(-2px);
-  border-color: rgba(151, 188, 166, 0.5);
+  border-color: rgba(162, 214, 184, 0.58);
   box-shadow:
-    12px 12px 20px rgba(7, 11, 9, 0.62),
-    -9px -9px 16px rgba(49, 71, 57, 0.5),
-    inset 1px 1px 0 rgba(190, 220, 201, 0.18);
+    12px 12px 20px rgba(5, 10, 8, 0.68),
+    -9px -9px 16px rgba(26, 56, 41, 0.56),
+    inset 1px 1px 0 rgba(194, 236, 211, 0.18);
+}
+
+.top-header.farmer-theme .user-profile:hover {
+  background: linear-gradient(145deg, rgba(82, 54, 35, 0.99), rgba(64, 42, 28, 0.99));
+  border-color: rgba(236, 204, 163, 0.62);
+  box-shadow:
+    12px 12px 20px rgba(18, 11, 8, 0.66),
+    -9px -9px 16px rgba(116, 81, 53, 0.4),
+    inset 1px 1px 0 rgba(242, 219, 188, 0.18);
 }
 
 .profile-avatar-shell {
   position: relative;
-  width: 42px;
-  height: 42px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   padding: 2px;
   background: linear-gradient(145deg, #9eead4 0%, #4ade80 100%);
-  box-shadow: 0 0 0 2px rgba(18, 53, 44, 0.7), 0 6px 12px rgba(8, 12, 10, 0.42);
+  box-shadow: 0 0 0 2px rgba(18, 53, 44, 0.7), 0 8px 14px rgba(8, 12, 10, 0.44);
   flex-shrink: 0;
+}
+
+.top-header.farmer-theme .profile-avatar-shell {
+  background: linear-gradient(145deg, #f1d2a1 0%, #d39b58 100%);
+  box-shadow: 0 0 0 2px rgba(75, 47, 28, 0.72), 0 8px 14px rgba(20, 12, 8, 0.44);
 }
 
 .profile-avatar {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(16, 26, 21, 0.85);
+  object-fit: contain;
+  object-position: center center;
+  background: radial-gradient(circle at 50% 35%, rgba(232, 248, 238, 0.32), rgba(14, 28, 22, 0.94));
+  border: 2px solid rgba(16, 26, 21, 0.82);
   box-shadow: 0 4px 10px rgba(8, 12, 10, 0.35);
 }
 
@@ -884,19 +907,43 @@ onMounted(() => {
 
 .profile-id {
   font-size: 12px;
-  color: #a7c4b1;
+  color: #d6f1e2;
+  background: rgba(10, 34, 24, 0.78);
+  border: 1px solid rgba(132, 194, 159, 0.3);
+  border-radius: 999px;
+  padding: 1px 8px;
   line-height: 1.2;
+}
+
+.top-header.farmer-theme .profile-id {
+  color: #ffedd2;
+  background: rgba(67, 43, 28, 0.85);
+  border: 1px solid rgba(223, 188, 145, 0.35);
 }
 
 .profile-status {
   font-size: 11px;
   font-weight: 600;
-  color: #bbf7d0;
-  background: rgba(22, 101, 52, 0.35);
-  border: 1px solid rgba(74, 222, 128, 0.4);
+  color: #e8fff2;
+  background: rgba(15, 78, 46, 0.58);
+  border: 1px solid rgba(96, 211, 146, 0.44);
   padding: 1px 8px;
   border-radius: 999px;
   line-height: 1.4;
+}
+
+.top-header.farmer-theme .profile-status {
+  color: #fff2de;
+  background: rgba(143, 94, 47, 0.56);
+  border: 1px solid rgba(235, 177, 102, 0.5);
+}
+
+.top-header.farmer-theme .profile-name {
+  color: #fff5e8;
+}
+
+.top-header.farmer-theme .profile-chevron {
+  color: #deb486;
 }
 
 .profile-chevron {
@@ -907,8 +954,8 @@ onMounted(() => {
 
 @media (max-width: 768px) {
   .profile-avatar-shell {
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
   }
 
   .profile-info {
@@ -922,8 +969,8 @@ onMounted(() => {
 
 @media (max-width: 480px) {
   .profile-avatar-shell {
-    width: 32px;
-    height: 32px;
+    width: 34px;
+    height: 34px;
   }
 }
 

@@ -1047,4 +1047,276 @@ onMounted(() => {
     grid-template-columns: 1fr;
   }
 }
+
+/* Enhanced dark forest-green theme */
+.page-container {
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+  min-height: auto;
+}
+
+.page-header,
+.tab-navigation,
+.record-card,
+.loading-state,
+.empty-state,
+.modal-container,
+.detail-section,
+.card-financials {
+  background: linear-gradient(145deg, rgba(20, 38, 28, 0.95), rgba(14, 29, 21, 0.93)) !important;
+  border: 1px solid rgba(126, 184, 145, 0.18) !important;
+  border-radius: 20px;
+  box-shadow: 0 12px 28px rgba(6, 12, 9, 0.24) !important;
+}
+
+.page-header,
+.record-card,
+.modal-container,
+.detail-section,
+.loading-state,
+.empty-state {
+  position: relative;
+  overflow: hidden;
+}
+
+.page-header::before,
+.record-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.03), transparent 40%, transparent 100%);
+  pointer-events: none;
+}
+
+.page-header {
+  margin-bottom: 22px;
+  padding: 20px 24px;
+}
+
+.page-title {
+  font-size: clamp(1.8rem, 2.2vw, 2.35rem);
+  font-weight: 900;
+  color: #86efac;
+  letter-spacing: -0.04em;
+}
+
+.page-subtitle,
+.farmer-date,
+.info-label,
+.detail-grid strong,
+.form-group label,
+.input-unit,
+.loading-state,
+.empty-state {
+  color: rgba(220, 252, 231, 0.72) !important;
+}
+
+.tab-navigation {
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  border-bottom: none;
+}
+
+.tab-btn {
+  min-height: 48px;
+  padding: 12px 20px;
+  background: rgba(148, 166, 158, 0.12);
+  border: 1px solid rgba(126, 184, 145, 0.16);
+  border-bottom: none;
+  border-radius: 14px;
+  color: rgba(220, 252, 231, 0.8);
+  font-weight: 700;
+}
+
+.tab-btn.active {
+  color: #f0fdf4;
+  background: linear-gradient(145deg, rgba(28, 116, 68, 0.9), rgba(24, 84, 55, 0.9));
+  border-bottom: none;
+}
+
+.tab-btn:hover:not(.active) {
+  color: #f0fdf4;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.records-grid {
+  gap: 1.25rem;
+  margin-bottom: 24px;
+}
+
+.record-card {
+  border-radius: 18px;
+}
+
+.record-card.completed {
+  opacity: 0.92;
+}
+
+.card-header,
+.card-actions,
+.detail-grid div,
+.modal-header,
+.modal-footer {
+  border-color: rgba(126, 184, 145, 0.12) !important;
+}
+
+.card-header,
+.card-info,
+.card-financials,
+.card-actions,
+.modal-header,
+.modal-body {
+  padding: 18px;
+}
+
+.farmer-avatar {
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: rgba(74, 222, 128, 0.12);
+  font-size: 1.7rem;
+}
+
+.farmer-name,
+.info-value,
+.detail-grid div,
+.form-group label,
+.modal-header h2,
+.detail-section h3 {
+  color: #ecfdf5;
+}
+
+.status-badge {
+  padding: 0.45rem 0.85rem;
+  font-weight: 700;
+}
+
+.status-badge.eligible {
+  background-color: rgba(168, 85, 247, 0.16);
+  color: #e9d5ff;
+}
+
+.status-badge.pending {
+  background-color: rgba(251, 191, 36, 0.15);
+  color: #fde68a;
+}
+
+.status-badge.completed {
+  background-color: rgba(74, 222, 128, 0.14);
+  color: #bbf7d0;
+}
+
+.fin-item {
+  padding: 0.65rem 0;
+  font-size: 0.92rem;
+}
+
+.card-financials {
+  background: rgba(255, 255, 255, 0.03) !important;
+}
+
+.fin-value {
+  font-weight: 800;
+}
+
+.btn-details,
+.btn-assistance,
+.btn-completed,
+.btn-cancel,
+.btn-submit {
+  min-height: 42px;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.btn-details,
+.btn-cancel {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #ecfdf5;
+  border: 1px solid rgba(126, 184, 145, 0.16);
+}
+
+.btn-details:hover,
+.btn-cancel:hover {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+.btn-assistance,
+.btn-submit {
+  background: linear-gradient(135deg, #166534, #16a34a);
+}
+
+.btn-completed {
+  background-color: rgba(74, 222, 128, 0.12);
+  color: #bbf7d0;
+  border: 1px solid rgba(74, 222, 128, 0.22);
+}
+
+.btn-completed:hover {
+  background-color: rgba(74, 222, 128, 0.2);
+}
+
+.modal-overlay {
+  background-color: rgba(0, 0, 0, 0.64);
+  backdrop-filter: blur(8px);
+}
+
+.modal-header {
+  background-color: rgba(255, 255, 255, 0.03);
+}
+
+.modal-close {
+  color: rgba(220, 252, 231, 0.72);
+}
+
+.modal-close:hover {
+  color: #f0fdf4;
+}
+
+.detail-grid {
+  gap: 10px;
+}
+
+.form-input {
+  background: rgba(152, 174, 166, 0.14);
+  border: 1px solid rgba(126, 184, 145, 0.18);
+  border-radius: 10px;
+  color: #ecfdf5;
+}
+
+.form-input:disabled {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: rgba(220, 252, 231, 0.58);
+}
+
+.input-unit {
+  background-color: rgba(255, 255, 255, 0.06);
+  border-color: rgba(126, 184, 145, 0.18);
+}
+
+@media (max-width: 768px) {
+  .page-header,
+  .tab-navigation,
+  .card-header,
+  .card-info,
+  .card-financials,
+  .card-actions,
+  .modal-header,
+  .modal-body {
+    padding: 14px;
+  }
+
+  .tab-navigation {
+    flex-direction: column;
+  }
+
+  .tab-btn {
+    width: 100%;
+  }
+}
 </style>

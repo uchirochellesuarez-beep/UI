@@ -18,6 +18,8 @@
 
     <!-- Error Message -->
     <div v-if="errorMessage" class="alert alert-error">
+
+      /* Finishing polish */
       <span>❌ {{ errorMessage }}</span>
       <button class="alert-close" @click="errorMessage = ''">&times;</button>
     </div>
@@ -1349,5 +1351,152 @@ onMounted(() => {
   .status-label {
     font-size: 0.65rem;
   }
+}
+
+/* Enhanced readability for embedded hub content */
+.page-container {
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+}
+
+.page-header {
+  margin-bottom: 22px;
+  padding: 18px 22px;
+  background: linear-gradient(145deg, rgba(18, 43, 29, 0.94), rgba(13, 32, 23, 0.92));
+  border: 1px solid rgba(126, 184, 145, 0.18);
+  border-radius: 22px;
+}
+
+.page-title,
+.distributions-header h2,
+.section-title,
+.detail-section-title,
+.modal-header h2,
+.farmer-name,
+.dist-farmer {
+  color: #86efac;
+}
+
+.page-subtitle,
+.record-date,
+.detail-label,
+.cell-label,
+.dist-type,
+.dist-detail .label,
+.no-data,
+.loading-state,
+.empty-state {
+  color: rgba(220, 252, 231, 0.7);
+}
+
+.tab-navigation,
+.filter-bar,
+.status-management-section,
+.summary-detail-section,
+.distribution-card,
+.record-card,
+.modal-container,
+.detail-section,
+.empty-state {
+  background: linear-gradient(145deg, rgba(20, 38, 28, 0.95), rgba(14, 29, 21, 0.93));
+  border: 1px solid rgba(126, 184, 145, 0.18);
+  border-radius: 18px;
+  box-shadow: 0 12px 28px rgba(6, 12, 9, 0.24);
+}
+
+.tab-navigation {
+  padding: 10px 12px;
+  border-bottom: none;
+}
+
+.tab-btn {
+  padding: 0.9rem 1.4rem;
+  background: rgba(148, 166, 158, 0.12);
+  border: 1px solid rgba(126, 184, 145, 0.16);
+  border-bottom: none;
+  border-radius: 14px;
+  color: rgba(220, 252, 231, 0.78);
+}
+
+.tab-btn.active {
+  color: #f0fdf4;
+  background: linear-gradient(145deg, rgba(28, 116, 68, 0.9), rgba(24, 84, 55, 0.9));
+  border-bottom: none;
+}
+
+.search-box,
+.form-group input,
+.form-group select,
+.form-group textarea {
+  background: rgba(152, 174, 166, 0.16);
+  border: 1px solid rgba(126, 184, 145, 0.18);
+  color: #ecfdf5;
+  border-radius: 14px;
+}
+
+.search-input,
+.search-input::placeholder,
+.form-group label,
+.detail-cell,
+.cell-value,
+.detail-table td,
+.record-detail,
+.record-financials,
+.expense-row,
+.grand-row,
+.modal-body,
+.modal-footer {
+  color: #ecfdf5;
+}
+
+.record-header,
+.record-financials,
+.dist-details,
+.detail-section,
+.modal-header,
+.modal-footer,
+.form-actions {
+  border-color: rgba(126, 184, 145, 0.12);
+}
+
+.record-card:hover,
+.distribution-card:hover {
+  box-shadow: 0 16px 34px rgba(5, 10, 8, 0.32);
+}
+
+.detail-table th {
+  background: rgba(148, 166, 158, 0.14);
+  color: #d1fae5;
+  border-bottom: 1px solid rgba(126, 184, 145, 0.18);
+}
+
+.detail-table tfoot tr,
+.status-management-section {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.status-circle {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(220, 252, 231, 0.74);
+}
+
+.status-step.completed .status-circle {
+  background: rgba(74, 222, 128, 0.18);
+  color: #86efac;
+}
+
+.btn-small,
+.btn-close-modal,
+.btn-cancel {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ecfdf5;
+  border: 1px solid rgba(126, 184, 145, 0.16);
+}
+
+.btn-small:hover,
+.btn-close-modal:hover,
+.btn-cancel:hover {
+  background: rgba(255, 255, 255, 0.14);
 }
 </style>

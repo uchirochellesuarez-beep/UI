@@ -18,55 +18,73 @@
           @click="activeRole = 'operation_manager'" 
           :class="['role-tab', { 'active': activeRole === 'operation_manager' }]"
         >
-          🛠️ Operation Managers ({{ farmersByRole.operation_manager.length }})
+          <img src="https://cdn-icons-png.flaticon.com/512/1534/1534938.png" class="role-tab-icon" alt="" />
+          <span class="role-tab-label">Operation<br>Managers</span>
+          <span class="role-tab-count">({{ farmersByRole.operation_manager.length }})</span>
         </button>
         <button 
           @click="activeRole = 'business_manager'" 
           :class="['role-tab', { 'active': activeRole === 'business_manager' }]"
         >
-          💼 Business Managers ({{ farmersByRole.business_manager.length }})
+          <img src="https://cdn-icons-png.flaticon.com/512/3135/3135715.png" class="role-tab-icon" alt="" />
+          <span class="role-tab-label">Business<br>Managers</span>
+          <span class="role-tab-count">({{ farmersByRole.business_manager.length }})</span>
         </button>
         <button 
           @click="activeRole = 'farmer'" 
           :class="['role-tab', { 'active': activeRole === 'farmer' }]"
         >
-          👨‍🌾 Farmers ({{ farmersByRole.farmer.length }})
+          <img src="https://cdn-icons-png.flaticon.com/512/7417/7417717.png" class="role-tab-icon" alt="" />
+          <span class="role-tab-label">Farmers</span>
+          <span class="role-tab-count">({{ farmersByRole.farmer.length }})</span>
         </button>
         <button 
           @click="activeRole = 'admin'" 
           :class="['role-tab', { 'active': activeRole === 'admin' }]"
         >
-          👑 Admins ({{ farmersByRole.admin.length }})
+          <img src="https://cdn-icons-png.flaticon.com/512/6024/6024190.png" class="role-tab-icon" alt="" />
+          <span class="role-tab-label">Admins</span>
+          <span class="role-tab-count">({{ farmersByRole.admin.length }})</span>
         </button>
         <button 
           @click="activeRole = 'president'" 
           :class="['role-tab', { 'active': activeRole === 'president' }]"
         >
-          👔 Presidents ({{ farmersByRole.president.length }})
+          <img src="https://cdn-icons-png.flaticon.com/512/3048/3048127.png" class="role-tab-icon" alt="" />
+          <span class="role-tab-label">Presidents</span>
+          <span class="role-tab-count">({{ farmersByRole.president.length }})</span>
         </button>
         <button 
           @click="activeRole = 'treasurer'" 
           :class="['role-tab', { 'active': activeRole === 'treasurer' }]"
         >
-          💰 Treasurers ({{ farmersByRole.treasurer.length }})
+          <img src="https://cdn-icons-png.flaticon.com/512/2534/2534844.png" class="role-tab-icon" alt="" />
+          <span class="role-tab-label">Treasurers</span>
+          <span class="role-tab-count">({{ farmersByRole.treasurer.length }})</span>
         </button>
         <button 
           @click="activeRole = 'auditor'" 
           :class="['role-tab', { 'active': activeRole === 'auditor' }]"
         >
-          📊 Auditors ({{ farmersByRole.auditor.length }})
+          <img src="https://cdn-icons-png.flaticon.com/512/2621/2621303.png" class="role-tab-icon" alt="" />
+          <span class="role-tab-label">Auditors</span>
+          <span class="role-tab-count">({{ farmersByRole.auditor.length }})</span>
         </button>
         <button 
           @click="activeRole = 'operator'" 
           :class="['role-tab', { 'active': activeRole === 'operator' }]"
         >
-          ⚙️ Operators ({{ farmersByRole.operator.length }})
+          <img src="https://cdn-icons-png.flaticon.com/512/4149/4149682.png" class="role-tab-icon" alt="" />
+          <span class="role-tab-label">Operators</span>
+          <span class="role-tab-count">({{ farmersByRole.operator.length }})</span>
         </button>
         <button 
           @click="activeRole = 'agriculturist'" 
           :class="['role-tab', { 'active': activeRole === 'agriculturist' }]"
         >
-          🌱 Agriculturists ({{ farmersByRole.agriculturist.length }})
+          <img src="https://cdn-icons-png.flaticon.com/512/2810/2810051.png" class="role-tab-icon" alt="" />
+          <span class="role-tab-label">Agriculturists</span>
+          <span class="role-tab-count">({{ farmersByRole.agriculturist.length }})</span>
         </button>
       </div>
 
@@ -112,15 +130,17 @@
             <tr v-for="farmer in currentRoleFarmers" :key="farmer.id" class="hover:bg-gray-50 transition-colors">
               <td class="border border-gray-300 px-2 py-2 text-center">
                 <div class="flex flex-col items-center gap-1">
-                  <div class="relative">
+                  <div class="relative member-avatar-wrap">
                     <img 
                       v-if="farmer.profile_picture" 
                       :src="getProfilePictureUrl(farmer.profile_picture)" 
                       alt="Profile" 
-                      class="w-8 h-8 rounded-full object-cover border border-green-500"
+                      class="member-avatar"
                     />
-                    <div v-else class="w-12 h-12 rounded-full bg-gray-200 flex items-center justify-center text-gray-500 text-lg">
-                      👤
+                    <div v-else class="member-avatar member-avatar-fallback">
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 text-gray-400">
+                        <path fill-rule="evenodd" d="M7.5 6a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM3.751 20.105a8.25 8.25 0 0116.498 0 .75.75 0 01-.437.695A18.683 18.683 0 0112 22.5c-2.786 0-5.433-.608-7.812-1.7a.75.75 0 01-.437-.695z" clip-rule="evenodd" />
+                      </svg>
                     </div>
                     <button 
                       v-if="editingId === farmer.id"
@@ -782,6 +802,42 @@ table {
   min-width: 1840px;
 }
 
+/* Member avatar in table */
+.member-avatar-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.member-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  border: 2.5px solid rgba(74, 222, 128, 0.70);
+  box-shadow:
+    0 0 0 3px rgba(74, 222, 128, 0.12),
+    0 3px 10px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: block;
+}
+
+.member-avatar:hover {
+  transform: scale(1.12);
+  box-shadow:
+    0 0 0 4px rgba(74, 222, 128, 0.25),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.member-avatar-fallback {
+  background: linear-gradient(135deg, rgba(30, 50, 38, 0.9), rgba(20, 36, 28, 0.95));
+  border: 2px solid rgba(122, 171, 140, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .members-table th,
 .members-table td {
   color: #000000 !important;
@@ -802,34 +858,92 @@ table {
 
 .role-tabs {
   display: flex;
-  gap: 8px;
-  background: #f3f4f6;
-  padding: 8px;
-  border-radius: 12px;
+  gap: 6px;
+  background: linear-gradient(145deg, rgba(14,25,19,0.97), rgba(10,19,15,0.96));
+  padding: 10px;
+  border-radius: 16px;
+  border: 1px solid rgba(122,171,140,0.20);
+  flex-wrap: wrap;
 }
 
 .role-tab {
   flex: 1;
-  padding: 12px 20px;
-  background: transparent;
-  border: none;
-  border-radius: 8px;
+  min-width: 80px;
+  padding: 10px 8px 8px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(122,171,140,0.15);
+  border-radius: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
-  color: #6b7280;
-  font-size: 14px;
+  transition: all 0.22s ease;
+  color: rgba(220,252,231,0.70);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.role-tab-icon {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.4)) brightness(1.05);
+  transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.role-tab-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  color: rgba(220,252,231,0.80);
+  line-height: 1.3;
+}
+
+.role-tab-count {
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(134,239,172,0.65);
 }
 
 .role-tab:hover {
-  background: rgba(255, 255, 255, 0.5);
-  color: #111827;
+  background: rgba(74,222,128,0.10);
+  border-color: rgba(134,239,172,0.35);
+  color: #ecfdf5;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+}
+
+.role-tab:hover .role-tab-icon {
+  transform: scale(1.12);
+  filter: drop-shadow(0 2px 6px rgba(74,222,128,0.35)) brightness(1.1);
+}
+
+.role-tab:hover .role-tab-label {
+  color: #ecfdf5;
 }
 
 .role-tab.active {
-  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  background: linear-gradient(135deg, rgba(22,163,74,0.55) 0%, rgba(16,120,54,0.65) 100%);
+  border-color: rgba(74,222,128,0.45);
   color: white;
-  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+  box-shadow: 0 4px 16px rgba(16,185,129,0.30), inset 0 1px 0 rgba(255,255,255,0.08);
+  transform: translateY(-1px);
+}
+
+.role-tab.active .role-tab-icon {
+  filter: drop-shadow(0 2px 8px rgba(74,222,128,0.50)) brightness(1.15);
+  transform: scale(1.08);
+}
+
+.role-tab.active .role-tab-label {
+  color: #ecfdf5;
+}
+
+.role-tab.active .role-tab-count {
+  color: rgba(134,239,172,0.90);
 }
 
 .role-badge {

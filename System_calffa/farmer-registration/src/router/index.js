@@ -56,7 +56,6 @@ const routes = [
       { path: 'machinery-booking', component: () => import('../views/MachineryBookingPage.vue'), meta: { requiresFarmer: true } },
       { path: 'machinery-approval', component: () => import('../views/MachineryApprovalPage.vue'), meta: { requiresOperator: true } },
       { path: 'machinery-financial', component: () => import('../views/MachineryFinancialPage.vue'), meta: { requiresFinancial: true } },
-      { path: 'blockchain-verification', component: () => import('../views/BlockchainVerificationPage.vue'), meta: { requiresBlockchainAudit: true } },
       
       // Insights Routes
       { path: 'news', component: () => import('../views/NewsPage.vue') },

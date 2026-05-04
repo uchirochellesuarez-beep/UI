@@ -24,6 +24,8 @@
     <div class="filter-bar" v-if="records.length > 0">
       <div class="search-box">
         <span class="search-icon">🔍</span>
+
+/* Finishing polish */
         <input
           type="text"
           v-model="searchQuery"
@@ -860,6 +862,116 @@ onMounted(() => {
 .btn-reject:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Enhanced readability for embedded hub content */
+.page-container {
+  max-width: 100%;
+  padding: 0;
+  background: transparent;
+}
+
+.page-header {
+  margin-bottom: 22px;
+  padding: 18px 22px;
+  background: linear-gradient(145deg, rgba(18, 43, 29, 0.94), rgba(13, 32, 23, 0.92));
+  border: 1px solid rgba(126, 184, 145, 0.18);
+  border-radius: 22px;
+}
+
+.page-title {
+  color: #6ee7b7;
+  font-size: clamp(1.8rem, 2.2vw, 2.35rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.page-subtitle {
+  color: rgba(220, 252, 231, 0.74);
+  font-size: 1.02rem;
+}
+
+.filter-bar {
+  margin-bottom: 1.35rem;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(20, 38, 28, 0.94), rgba(16, 29, 22, 0.92));
+  border: 1px solid rgba(126, 184, 145, 0.18);
+}
+
+.search-box {
+  background: rgba(152, 174, 166, 0.18);
+  border: 1px solid rgba(126, 184, 145, 0.18);
+  border-radius: 16px;
+  padding: 0.7rem 0.95rem;
+}
+
+.search-icon,
+.search-input,
+.search-input::placeholder {
+  color: rgba(220, 252, 231, 0.68);
+}
+
+.stats-container {
+  margin-bottom: 1.35rem;
+}
+
+.stat-item {
+  background: linear-gradient(145deg, rgba(20, 38, 28, 0.94), rgba(16, 29, 22, 0.92));
+  border: 1px solid rgba(126, 184, 145, 0.18);
+  border-radius: 18px;
+  padding: 1.15rem 1.2rem;
+  box-shadow: 0 10px 24px rgba(6, 12, 9, 0.24);
+}
+
+.stat-value {
+  color: #f0fdf4;
+  font-size: 1.8rem;
+}
+
+.stat-label,
+.record-date,
+.detail-label,
+.financial-item > span:first-child,
+.empty-state,
+.loading-state {
+  color: rgba(220, 252, 231, 0.68);
+}
+
+.record-card {
+  background: linear-gradient(145deg, rgba(20, 38, 28, 0.95), rgba(14, 29, 21, 0.93));
+  border: 1px solid rgba(126, 184, 145, 0.18);
+  border-radius: 18px;
+  box-shadow: 0 12px 28px rgba(6, 12, 9, 0.24);
+}
+
+.record-card:hover {
+  box-shadow: 0 16px 34px rgba(5, 10, 8, 0.32);
+  transform: translateY(-2px);
+}
+
+.record-header,
+.record-financials,
+.record-actions {
+  border-color: rgba(126, 184, 145, 0.12);
+}
+
+.farmer-name {
+  color: #86efac;
+}
+
+.record-detail,
+.record-financials,
+.record-actions,
+.loading-state p,
+.empty-state p {
+  color: #ecfdf5;
+}
+
+.empty-state {
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(20, 38, 28, 0.92), rgba(14, 29, 21, 0.9));
+  border: 1px solid rgba(126, 184, 145, 0.16);
 }
 
 /* MODAL */

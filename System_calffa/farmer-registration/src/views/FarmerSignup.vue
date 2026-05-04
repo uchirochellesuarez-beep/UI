@@ -20,7 +20,6 @@
     <div class="signup-container">
       <div class="signup-card">
         <div class="signup-header">
-          <div class="title-icon">🌾</div>
           <h1 class="signup-title">{{ ui.title }}</h1>
         </div>
 
@@ -555,11 +554,23 @@ const register = async () => {
 </script>
 
 <style scoped>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;700&display=swap');
+
 .signup-page {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  font-family: 'Poppins', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --primary-orange: #e57431;
+  --primary-green: #6bbf59;
+  --accent-gold: #ffd966;
+  --surface-dark: #19231f;
+  --surface-dark-2: #141c19;
+  --text-strong: #f2eee4;
+  --text-muted: #d7cfbf;
+  --text-soft: #eee8da;
+  --field-bg: rgba(10, 30, 15, 0.32);
+  --field-border: rgba(127, 177, 145, 0.42);
   background: url('https://i.pinimg.com/1200x/1d/73/0c/1d730c5473037a32dd743b05ac2bb466.jpg') center/cover no-repeat fixed !important;
 }
 
@@ -580,34 +591,39 @@ const register = async () => {
 
 .signup-card {
   position: relative;
-  width: min(100%, 520px);
-  max-height: calc(100dvh - 1.5rem);
-  overflow-y: auto;
-  padding: 1.2rem 1.25rem;
+  width: min(100%, 980px);
+  height: calc(100dvh - 0.9rem);
+  max-height: calc(100dvh - 0.9rem);
+  overflow: hidden;
+  padding: 0.72rem 0.82rem;
   border-radius: 28px;
-  background: linear-gradient(150deg,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 240, 210, 0.22) 50%,
-    rgba(220, 255, 230, 0.18) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(116, 150, 128, 0.38) !important;
+  background: linear-gradient(155deg,
+    rgba(24, 34, 29, 0.96) 0%,
+    rgba(22, 31, 27, 0.94) 45%,
+    rgba(19, 28, 24, 0.96) 100%) !important;
   box-shadow:
-    0 32px 64px rgba(80, 30, 0, 0.28),
-    0 8px 24px rgba(180, 80, 0, 0.14),
-    inset 0 1px 0 rgba(255, 255, 255, 0.65),
-    inset 0 -1px 0 rgba(255, 200, 100, 0.15);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
+    16px 16px 34px rgba(6, 10, 8, 0.65),
+    -12px -12px 24px rgba(53, 72, 61, 0.34),
+    inset 1px 1px 0 rgba(152, 186, 164, 0.12),
+    inset -1px -1px 0 rgba(6, 10, 8, 0.6) !important;
+  backdrop-filter: blur(14px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(125%) !important;
   animation: cardIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  display: flex;
+  flex-direction: column;
 }
 
 .signup-card::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(125deg,
-    rgba(255, 255, 255, 0.52) 0%,
-    rgba(255, 230, 180, 0.12) 35%,
-    transparent 62%);
+  border-radius: inherit;
+  background: linear-gradient(135deg,
+    rgba(174, 204, 186, 0.08) 0%,
+    rgba(107, 191, 89, 0.06) 38%,
+    rgba(255, 145, 77, 0.04) 68%,
+    transparent 100%);
   border-radius: inherit;
   pointer-events: none;
   z-index: 0;
@@ -617,8 +633,8 @@ const register = async () => {
   content: '';
   position: absolute;
   inset: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 22px;
+  border: 1px solid rgba(152, 186, 164, 0.12);
+  border-radius: 20px;
   pointer-events: none;
   z-index: 0;
 }
@@ -691,18 +707,14 @@ const register = async () => {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 0.82rem;
-  padding-bottom: 0.75rem;
+  margin-bottom: 0.34rem;
+  padding-bottom: 0.34rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.25);
 }
 
-.title-icon {
-  font-size: 1.9rem;
-}
-
 .signup-title {
-  color: #fff;
-  font-size: 1.3rem;
+  color: var(--text-strong);
+  font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   text-shadow: 0 2px 12px rgba(80, 20, 0, 0.35), 0 1px 4px rgba(0, 0, 0, 0.2);
@@ -710,14 +722,18 @@ const register = async () => {
 }
 
 .registration-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.68rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.28rem 0.52rem;
+  align-content: start;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding-right: 0.35rem;
 }
 
 .form-row {
-  display: flex;
-  gap: 0.8rem;
+  display: contents;
 }
 
 .form-group {
@@ -725,35 +741,35 @@ const register = async () => {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.2rem;
 }
 
 .form-label {
-  color: rgba(255, 255, 255, 0.96);
+  color: var(--text-soft);
   font-weight: 600;
-  font-size: 0.79rem;
+  font-size: 0.72rem;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
 }
 
 .form-input {
-  border: 1px solid rgba(255, 220, 140, 0.52);
-  background: rgba(20, 8, 2, 0.28);
-  color: #fff8ee;
+  border: 1px solid var(--field-border);
+  background: var(--field-bg);
+  color: var(--text-soft);
   border-radius: 13px;
-  padding: 0.66rem 2.5rem 0.66rem 0.78rem;
-  font-size: 0.88rem;
+  padding: 0.46rem 1.9rem 0.46rem 0.64rem;
+  font-size: 0.76rem;
   font-family: inherit;
   transition: border-color 0.24s, background 0.24s, box-shadow 0.24s;
 }
 
 .form-input::placeholder {
-  color: rgba(255, 230, 180, 0.6);
+  color: rgba(210, 198, 173, 0.62);
 }
 
 .form-input:focus {
   outline: none;
-  border-color: rgba(252, 200, 40, 0.95);
-  background: rgba(50, 20, 2, 0.4);
+  border-color: rgba(107, 191, 89, 0.88);
+  background: rgba(12, 38, 22, 0.42);
   animation: inputGlow 1.8s ease-in-out infinite;
 }
 
@@ -808,9 +824,9 @@ const register = async () => {
 }
 
 .form-hint {
-  font-size: 0.7rem;
-  color: rgba(255, 240, 200, 0.8);
-  margin-top: 0.2rem;
+  font-size: 0.6rem;
+  color: rgba(211, 218, 206, 0.72);
+  margin-top: 0.05rem;
 }
 
 .form-error {
@@ -822,7 +838,11 @@ const register = async () => {
 .form-actions {
   display: flex;
   justify-content: center;
-  margin-top: 0.2rem;
+  margin-top: 0;
+  margin-bottom: 0.08rem;
+  padding-right: 0;
+  grid-column: 2 / 3;
+  flex-shrink: 0;
 }
 
 .submit-button {
@@ -835,11 +855,14 @@ const register = async () => {
   color: #fff;
   border-radius: 999px;
   font-weight: 700;
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   letter-spacing: 0.03em;
+  line-height: 1.2;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.26);
-  padding: 0.62rem 1.36rem;
-  min-width: 180px;
+  padding: 0.48rem 1.12rem;
+  min-width: 164px;
+  max-width: 100%;
+  white-space: nowrap;
   cursor: pointer;
   box-shadow:
     0 10px 30px rgba(100, 30, 0, 0.32),
@@ -857,7 +880,7 @@ const register = async () => {
     rgba(249, 130, 18, 0.92) 30%,
     rgba(252, 196, 24, 0.9) 60%,
     rgba(120, 190, 18, 0.94) 100%);
-  transform: translateY(-3px) scale(1.028);
+  transform: translateY(-1px) scale(1.015);
   box-shadow:
     0 18px 42px rgba(100, 30, 0, 0.36),
     0 0 36px rgba(234, 100, 20, 0.52),
@@ -879,12 +902,13 @@ const register = async () => {
 }
 
 .login-prompt {
-  margin-top: 0.95rem;
+  margin-top: 0.08rem;
   border-top: 1px solid rgba(255, 210, 120, 0.22);
-  padding-top: 0.52rem;
+  padding-top: 0.22rem;
   color: rgba(255, 248, 220, 0.86);
   display: flex;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .login-cta {
@@ -949,8 +973,8 @@ const register = async () => {
 }
 
 .info-card {
-  display: block;
-  margin-top: 0.6rem;
+  display: none;
+  margin-top: 0.35rem;
   padding: 0.52rem 0.78rem;
   border-radius: 14px;
   border: 1px solid rgba(255, 220, 120, 0.32);
@@ -1037,9 +1061,43 @@ const register = async () => {
 
 @media (min-width: 700px) {
   .signup-card {
-    width: min(92%, 560px);
-    max-height: calc(100dvh - 2rem);
-    padding: 1.25rem 1.35rem;
+    width: min(100%, 980px);
+    height: calc(100dvh - 0.9rem);
+    max-height: calc(100dvh - 0.9rem);
+    padding: 0.72rem 0.82rem;
+  }
+}
+
+@media (max-width: 900px) {
+  .signup-card {
+    width: min(100%, 560px);
+    height: auto;
+    max-height: calc(100dvh - 1rem);
+    overflow-y: auto;
+    display: block;
+    padding: 1rem;
+  }
+
+  .registration-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.68rem;
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 0.8rem;
+  }
+
+  .form-actions {
+    grid-column: auto;
+    justify-content: center;
+  }
+
+  .info-card {
+    display: block;
   }
 }
 

@@ -13,6 +13,10 @@
         type="button"
         @click="openCreateModal = true"
       >
+        <svg class="btn-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M12 5V19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M5 12H19" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+        </svg>
         Create Announcement
       </button>
     </section>
@@ -60,7 +64,12 @@
               @click="openImagePreview(resolveImageUrl(item.image), item.title || 'Announcement image')"
             />
             <div v-else class="ig-image ig-image-fallback">
-              <span class="placeholder-icon">&#128247;</span>
+              <span class="placeholder-icon">
+                <svg class="placeholder-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M4 8.5C4 7.67157 4.67157 7 5.5 7H8.1C8.59706 7 9.06195 6.75332 9.34164 6.34164L10.1584 5.15836C10.4381 4.74668 10.9029 4.5 11.4 4.5H12.6C13.0971 4.5 13.5619 4.74668 13.8416 5.15836L14.6584 6.34164C14.9381 6.75332 15.4029 7 15.9 7H18.5C19.3284 7 20 7.67157 20 8.5V17.5C20 18.3284 19.3284 19 18.5 19H5.5C4.67157 19 4 18.3284 4 17.5V8.5Z" stroke="currentColor" stroke-width="1.8"/>
+                  <circle cx="12" cy="12.5" r="3.25" stroke="currentColor" stroke-width="1.8"/>
+                </svg>
+              </span>
               <span class="placeholder-text">Image not available</span>
             </div>
 
@@ -73,7 +82,9 @@
                   title="Edit announcement"
                   @click="openEditModalFn(item)"
                 >
-                  ✎
+                  <svg class="action-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M4 20H8L18.5 9.5C19.3284 8.67157 19.3284 7.32843 18.5 6.5V6.5C17.6716 5.67157 16.3284 5.67157 15.5 6.5L5 17V20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
                 </button>
                 <button
                   v-if="canDeleteAnnouncement(item)"
@@ -82,7 +93,14 @@
                   title="Delete announcement"
                   @click="openDeleteModal(item.id)"
                 >
-                  🗑️
+                  <svg class="action-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M5 7H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M9 7V5.5C9 4.67157 9.67157 4 10.5 4H13.5C14.3284 4 15 4.67157 15 5.5V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M8 10V17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M12 10V17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M16 10V17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    <path d="M6.5 7L7.2 18.2C7.26067 19.1707 8.06598 19.9286 9.0386 19.9286H14.9614C15.934 19.9286 16.7393 19.1707 16.8 18.2L17.5 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  </svg>
                 </button>
               </span>
             </div>
@@ -757,25 +775,69 @@ h1 { margin: 0; font-size: clamp(2rem, 2.2vw, 2.9rem); }
   font-weight: 600;
 }
 .placeholder-icon {
-  font-size: 26px;
-  opacity: 0.7;
+  width: 52px;
+  height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(190, 235, 203, 0.18);
+  color: rgba(220, 238, 211, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.placeholder-svg {
+  width: 24px;
+  height: 24px;
+  display: block;
 }
 .placeholder-text {
   font-size: 13px;
 }
-.ig-actions { display: flex; gap: 10px; padding: 8px 12px 4px; font-size: 18px; }
+.ig-actions {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px 8px;
+  font-size: 18px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.08));
+  border-top: 1px solid rgba(255,255,255,0.05);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
 .action-right { margin-left: auto; display: inline-flex; gap: 8px; align-items: center; }
 .icon-btn {
-  border: none;
-  background: transparent;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 1px solid rgba(190, 235, 203, 0.14);
+  background: rgba(255,255,255,0.04);
   cursor: pointer;
-  font-size: 18px;
   line-height: 1;
   padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.icon-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 16px rgba(0,0,0,0.22);
+}
+.action-icon {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 .edit-btn { color: #2dd4bf; }
+.edit-btn:hover {
+  background: rgba(45, 212, 191, 0.12);
+  border-color: rgba(45, 212, 191, 0.28);
+}
 .delete-btn {
   color: #f87171;
+}
+.delete-btn:hover {
+  background: rgba(248, 113, 113, 0.12);
+  border-color: rgba(248, 113, 113, 0.28);
 }
 .btn.danger {
   background: rgba(248, 113, 113, 0.18);
@@ -832,6 +894,16 @@ h1 { margin: 0; font-size: clamp(2rem, 2.2vw, 2.9rem); }
   color: var(--text-main);
   font-weight: 700;
   font-size: 0.94rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn-icon {
+  width: 17px;
+  height: 17px;
+  display: block;
+  flex-shrink: 0;
 }
 .btn.primary {
   background: linear-gradient(135deg, rgba(74, 222, 128, 0.25), rgba(34, 197, 94, 0.14));

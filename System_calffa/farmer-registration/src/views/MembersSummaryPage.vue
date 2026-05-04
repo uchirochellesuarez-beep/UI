@@ -7,14 +7,30 @@
           <h1 class="text-3xl font-bold text-gray-800">Members Summary</h1>
           <p class="text-sm text-gray-500">Search a farmer first, then view the full summary.</p>
         </div>
-        <button
-          v-if="selectedFarmer"
-          type="button"
-          @click="resetSelection"
-          class="px-4 py-2 rounded-lg bg-white border hover:bg-gray-50 font-semibold"
-        >
-          ← Back to Search
-        </button>
+        <div class="flex items-center gap-3">
+          <button
+            v-if="!selectedFarmer"
+            type="button"
+            @click="router.push('/farmers-table')"
+            class="back-to-members-btn"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="back-btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Members Dashboard
+          </button>
+          <button
+            v-if="selectedFarmer"
+            type="button"
+            @click="resetSelection"
+            class="back-to-members-btn"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="back-btn-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            Back to Search
+          </button>
+        </div>
       </div>
 
       <div v-if="pageError" class="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-sm text-red-700">
@@ -64,7 +80,12 @@
                         alt="Profile"
                         class="row-avatar"
                       />
-                      <div v-else class="row-avatar row-avatar-fallback">👤</div>
+                      <div v-else class="row-avatar row-avatar-fallback">
+                        <svg class="avatar-fallback-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                          <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" fill="currentColor"/>
+                          <path d="M4 20C4 16.6863 7.58172 14 12 14C16.4183 14 20 16.6863 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                        </svg>
+                      </div>
                     </td>
                     <td>{{ f.reference_number || 'N/A' }}</td>
                     <td class="name-cell">
@@ -103,11 +124,29 @@
           <!-- Top Action Bar -->
           <div class="hero-topbar">
             <button @click="refreshSummary" class="refresh-btn" :disabled="loading">
-              <span>↻</span> {{ loading ? 'Loading…' : 'Refresh' }}
+              <svg class="action-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M6 8V4M6 4H10M6 4C7.45904 2.75027 9.3511 2 11.4167 2C15.895 2 19.5833 5.68833 19.5833 10.1667C19.5833 14.645 15.895 18.3333 11.4167 18.3333C7.8048 18.3333 4.74267 15.9947 3.66667 12.75" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              {{ loading ? 'Loading…' : 'Refresh' }}
             </button>
             <div class="hero-actions">
-              <button class="action-btn btn-edit">✏️ Edit</button>
-              <button class="action-btn btn-delete">🗑 Delete</button>
+              <button class="action-btn btn-edit">
+                <svg class="action-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M4 20H8L18.5 9.5C19.3284 8.67157 19.3284 7.32843 18.5 6.5V6.5C17.6716 5.67157 16.3284 5.67157 15.5 6.5L5 17V20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                Edit
+              </button>
+              <button class="action-btn btn-delete">
+                <svg class="action-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M5 7H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M9 7V5.5C9 4.67157 9.67157 4 10.5 4H13.5C14.3284 4 15 4.67157 15 5.5V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M8 10V17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M12 10V17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M16 10V17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M6.5 7L7.2 18.2C7.26067 19.1707 8.06598 19.9286 9.0386 19.9286H14.9614C15.934 19.9286 16.7393 19.1707 16.8 18.2L17.5 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+                Delete
+              </button>
             </div>
           </div>
 
@@ -120,7 +159,12 @@
                 alt="Profile"
                 class="hero-avatar"
               />
-              <div v-else class="hero-avatar hero-avatar-fallback">👤</div>
+              <div v-else class="hero-avatar hero-avatar-fallback">
+                <svg class="avatar-fallback-icon avatar-fallback-icon-lg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" fill="currentColor"/>
+                  <path d="M4 20C4 16.6863 7.58172 14 12 14C16.4183 14 20 16.6863 20 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </div>
               <span class="avatar-status-ring" :class="statusDotClass(selectedFarmer.status)"></span>
             </div>
             <div class="hero-info">
@@ -139,7 +183,14 @@
           <!-- Quick Info Grid: ref / barangay / phone / address -->
           <div class="quick-info-grid">
             <div class="info-tile">
-              <div class="info-tile-icon">#</div>
+              <div class="info-tile-icon">
+                <svg class="tile-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M9 3L7 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M17 3L15 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M4 9H20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                  <path d="M3 15H19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                </svg>
+              </div>
               <div class="info-tile-body">
                 <div class="info-tile-label">Reference No.</div>
                 <div class="info-tile-value-row">
@@ -149,26 +200,49 @@
                     @click.stop="copyRefNumber"
                     class="copy-btn"
                     :title="copiedRef ? 'Copied!' : 'Copy to clipboard'"
-                  >{{ copiedRef ? '✓' : '⧉' }}</button>
+                  >
+                    <svg v-if="copiedRef" class="copy-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <path d="M5 12.5L9.5 17L19 7.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <svg v-else class="copy-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                      <rect x="9" y="9" width="10" height="10" rx="2" stroke="currentColor" stroke-width="1.8"/>
+                      <path d="M7 15H6C4.89543 15 4 14.1046 4 13V6C4 4.89543 4.89543 4 6 4H13C14.1046 4 15 4.89543 15 6V7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                    </svg>
+                  </button>
                 </div>
               </div>
             </div>
             <div class="info-tile">
-              <div class="info-tile-icon">📍</div>
+              <div class="info-tile-icon">
+                <svg class="tile-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M12 21C12 21 18 15.6274 18 10C18 6.68629 15.3137 4 12 4C8.68629 4 6 6.68629 6 10C6 15.6274 12 21 12 21Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                  <circle cx="12" cy="10" r="2.5" fill="currentColor"/>
+                </svg>
+              </div>
               <div class="info-tile-body">
                 <div class="info-tile-label">Barangay</div>
                 <div class="info-tile-value">{{ selectedFarmer.barangay_name || (selectedFarmer.barangay_id ? 'Brgy #' + selectedFarmer.barangay_id : 'N/A') }}</div>
               </div>
             </div>
             <div class="info-tile">
-              <div class="info-tile-icon">📞</div>
+              <div class="info-tile-icon">
+                <svg class="tile-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M6.6 10.8C8.1 13.7 10.3 15.9 13.2 17.4L15.45 15.15C15.75 14.85 16.19 14.75 16.58 14.88C17.82 15.29 19.16 15.5 20.55 15.5C21.13 15.5 21.6 15.97 21.6 16.55V20.1C21.6 20.68 21.13 21.15 20.55 21.15C10.6 21.15 2.85 13.4 2.85 3.45C2.85 2.87 3.32 2.4 3.9 2.4H7.45C8.03 2.4 8.5 2.87 8.5 3.45C8.5 4.84 8.71 6.18 9.12 7.42C9.25 7.81 9.15 8.25 8.85 8.55L6.6 10.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                </svg>
+              </div>
               <div class="info-tile-body">
                 <div class="info-tile-label">Phone Number</div>
                 <div class="info-tile-value">{{ selectedFarmer.phone_number || 'N/A' }}</div>
               </div>
             </div>
             <div class="info-tile">
-              <div class="info-tile-icon">🏠</div>
+              <div class="info-tile-icon">
+                <svg class="tile-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M4 10.5L12 4L20 10.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M6.5 9.5V19H17.5V9.5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                  <path d="M10 19V13H14V19" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                </svg>
+              </div>
               <div class="info-tile-body">
                 <div class="info-tile-label">Address</div>
                 <div class="info-tile-value">{{ selectedFarmer.address || 'N/A' }}</div>
@@ -182,10 +256,35 @@
 
         <!-- ── Tab Navigation ── -->
         <div class="profile-tabs-nav">
-          <button class="tab-pill" :class="{ active: activeTab === 'overview' }" @click="activeTab = 'overview'">📊 Overview</button>
-          <button class="tab-pill" :class="{ active: activeTab === 'personal' }" @click="activeTab = 'personal'">👤 Personal</button>
-          <button class="tab-pill" :class="{ active: activeTab === 'share' }" @click="activeTab = 'share'">💹 Share Capital</button>
-          <button class="tab-pill" :class="{ active: activeTab === 'assistance' }" @click="activeTab = 'assistance'">🤝 Assistance</button>
+          <button class="tab-pill" :class="{ active: activeTab === 'overview' }" @click="activeTab = 'overview'">
+            <svg class="tab-pill-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M5 19V11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M12 19V5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M19 19V8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            Overview
+          </button>
+          <button class="tab-pill" :class="{ active: activeTab === 'personal' }" @click="activeTab = 'personal'">
+            <svg class="tab-pill-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" fill="currentColor"/>
+              <path d="M4.5 20C4.5 16.9624 7.85786 14.5 12 14.5C16.1421 14.5 19.5 16.9624 19.5 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            Personal
+          </button>
+          <button class="tab-pill" :class="{ active: activeTab === 'share' }" @click="activeTab = 'share'">
+            <svg class="tab-pill-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M12 3V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              <path d="M16.5 7.5C16.5 6.11929 14.4853 5 12 5C9.51472 5 7.5 6.11929 7.5 7.5C7.5 8.88071 9.51472 10 12 10C14.4853 10 16.5 11.1193 16.5 12.5C16.5 13.8807 14.4853 15 12 15C9.51472 15 7.5 13.8807 7.5 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Share Capital
+          </button>
+          <button class="tab-pill" :class="{ active: activeTab === 'assistance' }" @click="activeTab = 'assistance'">
+            <svg class="tab-pill-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <path d="M8 12L10.5 14.5L16 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M12 3L19 7V12C19 16.4183 15.866 20.1744 12 21C8.13401 20.1744 5 16.4183 5 12V7L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+            Assistance
+          </button>
         </div>
 
         <!-- ── Tab Content ── -->
@@ -193,7 +292,13 @@
 
           <!-- Overview Tab: Financial Summary -->
           <div v-if="activeTab === 'overview'" class="tab-panel">
-            <h3 class="tab-section-heading">💰 Financial Summary</h3>
+            <h3 class="tab-section-heading">
+              <svg class="section-heading-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M12 3V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M16.5 7.5C16.5 6.11929 14.4853 5 12 5C9.51472 5 7.5 6.11929 7.5 7.5C7.5 8.88071 9.51472 10 12 10C14.4853 10 16.5 11.1193 16.5 12.5C16.5 13.8807 14.4853 15 12 15C9.51472 15 7.5 13.8807 7.5 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Financial Summary
+            </h3>
             <div class="fin-cards-grid">
               <div class="fin-card fin-card-blue">
                 <div class="fin-card-label">Loan Balance</div>
@@ -210,7 +315,13 @@
 
           <!-- Personal Info Tab -->
           <div v-if="activeTab === 'personal'" class="tab-panel">
-            <h3 class="tab-section-heading">👤 Personal Information</h3>
+            <h3 class="tab-section-heading">
+              <svg class="section-heading-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M12 12C14.7614 12 17 9.76142 17 7C17 4.23858 14.7614 2 12 2C9.23858 2 7 4.23858 7 7C7 9.76142 9.23858 12 12 12Z" fill="currentColor"/>
+                <path d="M4.5 20C4.5 16.9624 7.85786 14.5 12 14.5C16.1421 14.5 19.5 16.9624 19.5 20" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              Personal Information
+            </h3>
             <div class="personal-info-grid">
               <div class="pi-item"><div class="pi-label">Date of Birth</div><div class="pi-value">{{ formatDate(selectedFarmer.date_of_birth) }}</div></div>
               <div class="pi-item"><div class="pi-label">Educational Status</div><div class="pi-value">{{ selectedFarmer.educational_status || 'N/A' }}</div></div>
@@ -226,7 +337,13 @@
 
           <!-- Share Capital Tab -->
           <div v-if="activeTab === 'share'" class="tab-panel">
-            <h3 class="tab-section-heading">💹 Share Capital</h3>
+            <h3 class="tab-section-heading">
+              <svg class="section-heading-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M12 3V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M16.5 7.5C16.5 6.11929 14.4853 5 12 5C9.51472 5 7.5 6.11929 7.5 7.5C7.5 8.88071 9.51472 10 12 10C14.4853 10 16.5 11.1193 16.5 12.5C16.5 13.8807 14.4853 15 12 15C9.51472 15 7.5 13.8807 7.5 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              Share Capital
+            </h3>
             <div class="share-cards-grid">
               <div class="fin-card fin-card-green">
                 <div class="fin-card-label">Contributed</div>
@@ -245,7 +362,13 @@
 
           <!-- Assistance Tab -->
           <div v-if="activeTab === 'assistance'" class="tab-panel">
-            <h3 class="tab-section-heading">🤝 Tulong na Natanggap <span class="count-chip">{{ summary?.assistance?.count || 0 }}</span></h3>
+            <h3 class="tab-section-heading">
+              <svg class="section-heading-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M8 12L10.5 14.5L16 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M12 3L19 7V12C19 16.4183 15.866 20.1744 12 21C8.13401 20.1744 5 16.4183 5 12V7L12 3Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+              </svg>
+              Tulong na Natanggap <span class="count-chip">{{ summary?.assistance?.count || 0 }}</span>
+            </h3>
             <div v-if="(summary?.assistance?.items || []).length" class="assistance-list">
               <div v-for="a in summary.assistance.items" :key="a.id" class="assistance-item">
                 <div class="assist-left">
@@ -261,7 +384,12 @@
               </div>
             </div>
             <div v-else class="empty-state">
-              <div class="empty-icon">📭</div>
+              <div class="empty-icon">
+                <svg class="empty-icon-svg" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M4 7.5C4 6.67157 4.67157 6 5.5 6H18.5C19.3284 6 20 6.67157 20 7.5V16.5C20 17.3284 19.3284 18 18.5 18H5.5C4.67157 18 4 17.3284 4 16.5V7.5Z" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="M5 8L12 13L19 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
               <div class="empty-text">No assistance records received yet.</div>
             </div>
           </div>
@@ -471,6 +599,92 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* Back to Members Dashboard button */
+.back-to-members-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 18px;
+  background: linear-gradient(135deg, rgba(14,25,19,0.97), rgba(10,19,15,0.96));
+  border: 1px solid rgba(74, 222, 128, 0.40);
+  border-radius: 10px;
+  color: #86efac;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.22s ease;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.25), 0 0 0 0 rgba(74,222,128,0);
+  letter-spacing: 0.3px;
+}
+
+.back-to-members-btn:hover {
+  background: linear-gradient(135deg, rgba(22,163,74,0.45), rgba(16,120,54,0.55));
+  border-color: rgba(74, 222, 128, 0.65);
+  color: #ecfdf5;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3), 0 0 0 3px rgba(74,222,128,0.12);
+  transform: translateY(-1px);
+}
+
+.back-to-members-btn:active {
+  transform: translateY(0);
+}
+
+.back-btn-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.action-icon,
+.tab-pill-icon,
+.section-heading-icon,
+.tile-icon-svg,
+.copy-icon-svg,
+.empty-icon-svg,
+.avatar-fallback-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
+.action-icon,
+.tab-pill-icon,
+.back-btn-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.section-heading-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.tile-icon-svg {
+  width: 18px;
+  height: 18px;
+}
+
+.copy-icon-svg {
+  width: 15px;
+  height: 15px;
+}
+
+.empty-icon-svg {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto;
+}
+
+.avatar-fallback-icon {
+  width: 20px;
+  height: 20px;
+  color: rgba(220, 252, 231, 0.82);
+}
+
+.avatar-fallback-icon-lg {
+  width: 34px;
+  height: 34px;
+}
+
 /* Search results table */
 .search-results-table {
   border-collapse: separate;
@@ -814,6 +1028,13 @@ button.border-2.border-indigo-300:hover { background: rgba(100, 200, 130, 0.12) 
   font-size: 38px;
 }
 
+.row-avatar-fallback,
+.hero-avatar-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .avatar-status-ring {
   position: absolute;
   bottom: 4px; right: 4px;
@@ -942,6 +1163,7 @@ button.border-2.border-indigo-300:hover { background: rgba(100, 200, 130, 0.12) 
   background: transparent; border: none;
   cursor: pointer; transition: all 0.2s ease;
   text-align: center; white-space: nowrap;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
 }
 .tab-pill:hover:not(.active) { background: rgba(100,200,130,0.08); color: rgba(200,235,210,0.9); }
 .tab-pill.active {
@@ -1046,6 +1268,6 @@ button.border-2.border-indigo-300:hover { background: rgba(100, 200, 130, 0.12) 
 
 /* Empty State */
 .empty-state { text-align: center; padding: 48px 24px; color: rgba(200,235,210,0.45); }
-.empty-icon  { font-size: 48px; margin-bottom: 12px; }
+.empty-icon  { margin-bottom: 12px; }
 .empty-text  { font-size: 14px; }
 </style>

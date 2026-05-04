@@ -2702,4 +2702,57 @@ export default {
 .form-select {
   border-color: rgba(190, 235, 203, 0.24) !important;
 }
+
+/* Final dark-green panel overrides for Machinery Management */
+.machinery-management-page .page-header,
+.machinery-management-page .section,
+.machinery-management-page .stat-card,
+.machinery-management-page .filters-section,
+.machinery-management-page .table-container,
+.machinery-management-page .inventory-table-container,
+.machinery-management-page .modal-content,
+.machinery-management-page .detail-section,
+.machinery-management-page .empty-state,
+.machinery-management-page .picture-upload-section,
+.machinery-management-page .picture-preview,
+.machinery-management-page .notes-text,
+.machinery-management-page .inv2-card,
+.machinery-management-page .inv2-table-wrap {
+  background: linear-gradient(145deg, rgba(14, 25, 19, 0.97), rgba(10, 19, 15, 0.96)) !important;
+  border-color: rgba(122, 171, 140, 0.2) !important;
+  box-shadow: 16px 16px 28px rgba(4, 8, 6, 0.56), -10px -10px 18px rgba(27, 42, 33, 0.32) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.machinery-management-page .bookings-table thead,
+.machinery-management-page .inventory-table thead,
+.machinery-management-page .inv2-table thead,
+.machinery-management-page .inv2-toolbar,
+.machinery-management-page .inv2-chips {
+  background: rgba(12, 23, 17, 0.94) !important;
+  border-color: rgba(122, 171, 140, 0.16) !important;
+}
+
+.machinery-management-page .bookings-table tbody tr:hover,
+.machinery-management-page .inventory-table tbody tr:hover,
+.machinery-management-page .inv2-row:hover td {
+  background: rgba(74, 222, 128, 0.04) !important;
+}
+
+.machinery-management-page .filter-select,
+.machinery-management-page .form-input,
+.machinery-management-page .inv2-search-input,
+.machinery-management-page .inv2-select,
+.machinery-management-page .modal-close,
+.machinery-management-page .btn-icon-small,
+.machinery-management-page .btn-sm {
+  background: rgba(11, 21, 16, 0.94) !important;
+  border-color: rgba(122, 171, 140, 0.2) !important;
+  box-shadow: none !important;
+}
+
+.machinery-management-page .stat-card::after {
+  background: transparent !important;
+}
 </style>

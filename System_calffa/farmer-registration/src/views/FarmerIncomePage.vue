@@ -1962,6 +1962,63 @@ const getTimeSinceReceived = (dateStr) => {
   white-space: nowrap;
 }
 
+/* Darker cards/panels override for Farmer Income page */
+.page-container .form-section,
+.page-container .summary-section,
+.page-container .record-card,
+.page-container .assistance-summary,
+.page-container .assistance-card,
+.page-container .summary-box,
+.page-container .modal-container {
+  background: linear-gradient(145deg, rgba(24, 38, 29, 0.96), rgba(19, 31, 24, 0.95)) !important;
+  border: 1px solid rgba(126, 184, 145, 0.26) !important;
+  box-shadow: 0 10px 26px rgba(6, 12, 9, 0.42) !important;
+}
+
+.page-container .detail-cell,
+.page-container .summary-item,
+.page-container .notes-section,
+.page-container .expense-row,
+.page-container .assistance-card .card-footer,
+.page-container .assistance-card .card-header {
+  background: rgba(18, 31, 24, 0.9) !important;
+  border-color: rgba(126, 184, 145, 0.2) !important;
+}
+
+.page-container .dynamic-table th,
+.page-container .detail-table th {
+  background: linear-gradient(120deg, rgba(34, 197, 94, 0.18), rgba(20, 83, 45, 0.28)) !important;
+}
+
+.page-container .dynamic-table td,
+.page-container .detail-table td,
+.page-container .record-detail,
+.page-container .notes-content,
+.page-container .info-value,
+.page-container .cell-value {
+  color: #dcfce7 !important;
+}
+
+.page-container .modal-footer {
+  border-top: 1px solid rgba(126, 184, 145, 0.2) !important;
+  background: rgba(14, 24, 19, 0.85) !important;
+}
+
+.page-container .tab-btn {
+  background: rgba(20, 34, 26, 0.92) !important;
+  border-color: rgba(126, 184, 145, 0.32) !important;
+  color: #d1fae5 !important;
+}
+
+.page-container .tab-btn:hover:not(.active) {
+  background: rgba(24, 41, 31, 0.96) !important;
+}
+
+.page-container .tab-btn.active {
+  background: linear-gradient(120deg, rgba(22, 101, 52, 0.92), rgba(21, 128, 61, 0.88)) !important;
+  border-color: rgba(134, 239, 172, 0.48) !important;
+}
+
 @media (max-width: 600px) {
   .detail-grid {
     grid-template-columns: 1fr;

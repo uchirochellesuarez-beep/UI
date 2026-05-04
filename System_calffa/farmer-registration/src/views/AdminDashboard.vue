@@ -9,7 +9,7 @@
       <!-- Glass header top bar -->
       <div class="header-top">
         <div class="header-left">
-          <div class="header-eyebrow">CALFFA Admin</div>
+          <div class="header-eyebrow">CaLFFA Admin</div>
           <h1 class="dashboard-title">Dashboard</h1>
           <p class="dashboard-subtitle">Agricultural Intelligence &amp; Cooperative Operations</p>
         </div>
@@ -26,7 +26,7 @@
         <!-- Total Farmers - Green -->
         <div class="stat-card stat-green">
           <div class="stat-icon-wrap stat-icon-green">
-            <span class="stat-emoji">👨‍🌾</span>
+            <img src="https://cdn-icons-png.flaticon.com/512/7417/7417717.png" alt="Farmer" class="stat-icon-img" />
           </div>
           <div class="stat-body">
             <div class="stat-label">Total Farmers</div>
@@ -51,7 +51,7 @@
           <!-- Pending Approvals - Yellow -->
           <div class="stat-card stat-yellow">
             <div class="stat-icon-wrap stat-icon-yellow">
-              <span class="stat-emoji">⏳</span>
+              <img src="https://cdn-icons-png.freepik.com/512/13366/13366070.png" alt="Pending" class="stat-icon-img" />
             </div>
             <div class="stat-body">
               <div class="stat-label">Pending Approvals</div>
@@ -63,7 +63,7 @@
           <!-- Pending Loans - Red/Orange -->
           <div class="stat-card stat-red" @click="goToLoans" style="cursor: pointer;">
             <div class="stat-icon-wrap stat-icon-red">
-              <span class="stat-emoji">💰</span>
+              <img src="https://cdn-icons-png.flaticon.com/256/11254/11254160.png" alt="Pending Loans" class="stat-icon-img" />
             </div>
             <div class="stat-body">
               <div class="stat-label">Pending Loans</div>
@@ -955,12 +955,11 @@ onMounted(async () => {
   z-index: 1;
   background: #1d2b21;
   border-radius: 24px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   padding: 32px 36px;
   box-shadow:
     16px 16px 30px rgba(8, 14, 10, 0.55),
     -14px -14px 28px rgba(42, 61, 46, 0.5),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.08),
     inset -1px -1px 0 rgba(0, 0, 0, 0.35);
   margin-bottom: 28px;
   animation: slideDown 0.55s cubic-bezier(0.22, 1, 0.36, 1);
@@ -977,7 +976,7 @@ onMounted(async () => {
   align-items: flex-start;
   margin-bottom: 28px;
   padding-bottom: 22px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .header-left { flex: 1; }
@@ -987,11 +986,10 @@ onMounted(async () => {
   padding: 12px 14px;
   border-radius: 14px;
   background: #25382b;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow:
     10px 10px 18px rgba(8, 14, 10, 0.58),
     -8px -8px 16px rgba(44, 63, 48, 0.5),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.08),
     inset -1px -1px 0 rgba(0, 0, 0, 0.34);
   display: flex;
   flex-direction: column;
@@ -1082,11 +1080,10 @@ onMounted(async () => {
   align-items: center;
   gap: 16px;
   transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow:
     12px 12px 22px rgba(8, 13, 10, 0.5),
     -10px -10px 20px rgba(44, 63, 48, 0.48),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.07),
     inset -1px -1px 0 rgba(0, 0, 0, 0.35);
   overflow: hidden;
 }
@@ -1096,7 +1093,7 @@ onMounted(async () => {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,0.12) 50%, transparent 70%);
+  background: transparent;
   opacity: 0;
   transition: opacity 0.3s ease;
   pointer-events: none;
@@ -1107,9 +1104,8 @@ onMounted(async () => {
   box-shadow:
     16px 16px 28px rgba(7, 12, 9, 0.58),
     -12px -12px 22px rgba(45, 66, 50, 0.56),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.11),
     inset -1px -1px 0 rgba(0, 0, 0, 0.4);
-  border-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.1);
   background: #223427;
 }
 
@@ -1137,6 +1133,13 @@ onMounted(async () => {
   font-size: 26px;
   line-height: 1;
   filter: drop-shadow(0 1px 4px rgba(0,0,0,0.2));
+}
+
+.stat-icon-img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(0,0,0,0.35)) brightness(1.05);
 }
 
 .stat-icon-green  { background: linear-gradient(135deg, rgba(74,222,128,0.35) 0%, rgba(22,163,74,0.45) 100%); box-shadow: 0 4px 14px rgba(74,222,128,0.28); }
@@ -1325,14 +1328,13 @@ onMounted(async () => {
 /* Filter Panel */
 .filter-panel {
   background: #1f3024;
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.08);
   border-radius: 16px;
   padding: 20px 24px;
   margin-bottom: 24px;
   box-shadow:
     12px 12px 22px rgba(8, 13, 10, 0.52),
     -10px -10px 20px rgba(43, 62, 47, 0.5),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.08),
     inset -1px -1px 0 rgba(0, 0, 0, 0.36);
 }
 
@@ -1358,26 +1360,43 @@ onMounted(async () => {
 }
 
 .filter-select {
-  background: #273a2d;
-  border: 1px solid rgba(255,255,255,0.14);
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
-  color: #eaf9e0;
+  color: #111111;
   font-size: 13px;
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
   font-weight: 600;
   padding: 8px 12px;
   outline: none;
   transition: border-color 0.2s;
-  box-shadow: inset 2px 2px 4px rgba(0,0,0,0.35), inset -2px -2px 4px rgba(255,255,255,0.04);
+  box-shadow: inset 2px 2px 4px rgba(0,0,0,0.06), inset -2px -2px 4px rgba(255,255,255,0.8);
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: none;
 }
 
 .filter-select:focus {
-  border-color: rgba(255,255,255,0.6);
+  border-color: #7f9d81;
 }
 
 .filter-select option {
-  background: #223428;
-  color: #eaf9e0;
+  background: #ffffff;
+  color: #111111;
+}
+
+.filter-select::-webkit-calendar-picker-indicator,
+.filter-select::-webkit-clear-button,
+.filter-select::-webkit-inner-spin-button,
+.filter-select::-webkit-dropdown-arrow {
+  display: none !important;
+  -webkit-appearance: none;
+}
+
+.filter-select option {
+  background: #ffffff;
+  color: #111111;
 }
 
 .filter-actions {
@@ -1387,29 +1406,29 @@ onMounted(async () => {
 
 .filter-apply-btn {
   padding: 8px 20px;
-  background: rgba(255,255,255,0.9);
-  color: #15532e;
-  border: none;
+  background: #ffffff;
+  color: #111111;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 800;
   font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
 }
 
 .filter-apply-btn:hover {
-  background: #fff;
+  background: #f3f4f6;
   transform: translateY(-1px);
-  box-shadow: 0 6px 16px rgba(0,0,0,0.16);
+  box-shadow: 0 6px 16px rgba(0,0,0,0.12);
 }
 
 .filter-reset-btn {
   padding: 8px 20px;
-  background: #273a2d;
-  color: #eaf9e0;
-  border: 1px solid rgba(255,255,255,0.14);
+  background: #f8fafc;
+  color: #111111;
+  border: 1px solid #cbd5e1;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 700;
@@ -1445,13 +1464,12 @@ onMounted(async () => {
 /* Glass Chart Card */
 .glass-chart-card {
   background: #1f3024;
-  border: 1px solid rgba(255,255,255,0.1);
+  border: 1px solid rgba(255,255,255,0.07);
   border-radius: 20px;
   padding: 24px 24px 20px;
   box-shadow:
     14px 14px 26px rgba(8, 13, 10, 0.55),
     -12px -12px 24px rgba(43, 62, 47, 0.52),
-    inset 1px 1px 0 rgba(255,255,255,0.08),
     inset -1px -1px 0 rgba(0,0,0,0.36);
   transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -1461,9 +1479,8 @@ onMounted(async () => {
   box-shadow:
     18px 18px 32px rgba(7, 12, 9, 0.6),
     -14px -14px 26px rgba(46, 66, 50, 0.58),
-    inset 1px 1px 0 rgba(255,255,255,0.12),
     inset -1px -1px 0 rgba(0,0,0,0.42);
-  border-color: rgba(255,255,255,0.16);
+  border-color: rgba(255,255,255,0.1);
   background: #23362a;
 }
 
@@ -1473,7 +1490,7 @@ onMounted(async () => {
   align-items: flex-start;
   margin-bottom: 18px;
   padding-bottom: 14px;
-  border-bottom: 1px solid rgba(255,255,255,0.18);
+  border-bottom: 1px solid rgba(255,255,255,0.1);
   gap: 8px;
 }
 

@@ -10,7 +10,8 @@
           class="btn-summary"
           type="button"
         >
-          🔎 Members Summary
+           <img src="https://cdn-icons-png.flaticon.com/512/1077/1077063.png" class="btn-tab-icon" alt="" />
+           Members Summary
         </button>
       </div>
       
@@ -20,19 +21,22 @@
           @click="activeTab = 'pending'" 
           :class="['tab-btn', { 'active': activeTab === 'pending' }]"
         >
-          ⏳ Pending Approval ({{ pendingCount }})
+           <img src="https://cdn-icons-png.flaticon.com/512/13366/13366070.png" class="tab-icon" alt="" />
+           Pending Approval ({{ pendingCount }})
         </button>
         <button 
           @click="activeTab = 'registered'" 
           :class="['tab-btn', { 'active': activeTab === 'registered' }]"
         >
-          ✅ Registered Members ({{ registeredCount }})
+           <img src="https://cdn-icons-png.flaticon.com/512/7518/7518748.png" class="tab-icon" alt="" />
+           Registered Members ({{ registeredCount }})
         </button>
         <button 
           @click="activeTab = 'rejected'" 
           :class="['tab-btn', { 'active': activeTab === 'rejected' }]"
         >
-          ✗ Rejected Accounts ({{ rejectedCount }})
+           <img src="https://cdn-icons-png.flaticon.com/512/6711/6711656.png" class="tab-icon" alt="" />
+           Rejected Accounts ({{ rejectedCount }})
         </button>
       </div>
 
@@ -435,6 +439,19 @@ const goToMembersSummary = () => router.push('/members-summary')
   box-shadow: 0 6px 16px rgba(74, 222, 128, 0.18);
 }
 
+.btn-tab-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.35)) brightness(1.1);
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.btn-summary:hover .btn-tab-icon {
+  transform: scale(1.15);
+}
+
 /* ============================================
    TABS
    ============================================ */
@@ -446,15 +463,36 @@ const goToMembersSummary = () => router.push('/members-summary')
 }
 
 .tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 10px 18px;
   border: 1px solid var(--glass-line);
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 14px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13.5px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: all 0.22s ease;
   background: rgba(255, 255, 255, 0.05);
   color: var(--text-muted);
+}
+
+.tab-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.35)) brightness(1.05);
+  flex-shrink: 0;
+  transition: transform 0.22s ease, filter 0.22s ease;
+}
+
+.tab-btn:hover .tab-icon {
+  transform: scale(1.15);
+  filter: drop-shadow(0 2px 6px rgba(74,222,128,0.30)) brightness(1.15);
+}
+
+.tab-btn.active .tab-icon {
+  filter: drop-shadow(0 2px 8px rgba(74,222,128,0.45)) brightness(1.2);
 }
 
 .tab-btn:hover {

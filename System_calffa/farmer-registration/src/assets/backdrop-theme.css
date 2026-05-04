@@ -36,6 +36,83 @@
   
   /* Canvas/Chalkboard Texture */
   --canvas-texture: rgba(0, 0, 0, 0.02);
+
+  /* Farmer earthy theme */
+  --farmer-backdrop-base: #6b4428;
+  --farmer-backdrop-dark: #4f321f;
+  --farmer-backdrop-light: #8a5c38;
+  --farmer-mottle-soil: rgba(120, 76, 42, 0.12);
+  --farmer-mottle-wheat: rgba(238, 198, 141, 0.08);
+  --farmer-mottle-clay: rgba(169, 109, 67, 0.09);
+}
+
+/* ============================================
+   FARMER BACKDROP THEME (Earthy Brown/Tan)
+   ============================================ */
+
+.backdrop-theme-farmer {
+  position: relative;
+  background:
+    linear-gradient(135deg, var(--farmer-backdrop-base) 0%, var(--farmer-backdrop-dark) 52%, var(--farmer-backdrop-light) 100%),
+    radial-gradient(ellipse 900px 480px at 15% 25%, var(--farmer-mottle-soil) 0%, transparent 60%),
+    radial-gradient(ellipse 760px 420px at 82% 72%, var(--farmer-mottle-clay) 0%, transparent 55%),
+    radial-gradient(ellipse 620px 300px at 48% 44%, var(--farmer-mottle-wheat) 0%, transparent 52%),
+    radial-gradient(ellipse 520px 240px at 30% 70%, rgba(236, 184, 116, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse 420px 220px at 70% 35%, rgba(96, 60, 34, 0.1) 0%, transparent 50%),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0, 0, 0, 0.03) 2px,
+      rgba(0, 0, 0, 0.03) 3px,
+      transparent 3px,
+      transparent 5px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 2px,
+      rgba(255, 255, 255, 0.018) 2px,
+      rgba(255, 255, 255, 0.018) 3px,
+      transparent 3px,
+      transparent 5px
+    );
+
+  background-size:
+    100% 100%,
+    1200px 800px,
+    1000px 700px,
+    900px 520px,
+    700px 380px,
+    650px 360px,
+    40px 40px,
+    40px 40px;
+
+  background-blend-mode:
+    normal,
+    overlay,
+    overlay,
+    screen,
+    overlay,
+    multiply,
+    normal,
+    normal;
+
+  opacity: 0.76;
+}
+
+.backdrop-theme-farmer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 214, 154, 0.06) 0%, transparent 56%);
+  background-size: 220px 220px;
+  animation: textureShift 24s ease-in-out infinite;
+  pointer-events: none;
+  opacity: 0.52;
 }
 
 /* ============================================

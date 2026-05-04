@@ -3924,11 +3924,17 @@ onBeforeUnmount(() => {
 
 /* Enhanced Report Panel Styles */
 .report-generator-panel {
-  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
-  border: 1px solid #bbf7d0;
-  border-radius: 16px;
-  padding: 24px;
+  background: linear-gradient(140deg,
+    rgba(14, 36, 27, 0.92) 0%,
+    rgba(17, 48, 33, 0.9) 52%,
+    rgba(12, 32, 25, 0.94) 100%);
+  border: 1px solid rgba(121, 169, 138, 0.36);
+  border-radius: 18px;
+  padding: 22px;
   margin-bottom: 24px;
+  box-shadow:
+    0 18px 34px rgba(5, 14, 10, 0.36),
+    inset 0 1px 0 rgba(184, 230, 201, 0.1);
 }
 
 .report-options-grid {
@@ -3938,18 +3944,24 @@ onBeforeUnmount(() => {
 }
 
 .report-option-card {
-  background: white;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  border: 1px solid #e5e7eb;
+  background: linear-gradient(155deg,
+    rgba(24, 49, 38, 0.88) 0%,
+    rgba(21, 44, 35, 0.9) 58%,
+    rgba(17, 34, 28, 0.94) 100%);
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow:
+    0 10px 22px rgba(5, 12, 9, 0.34),
+    inset 0 1px 0 rgba(184, 230, 201, 0.08);
+  border: 1px solid rgba(126, 170, 141, 0.3);
 }
 
 .report-option-card h4 {
   margin: 0 0 16px 0;
-  font-size: 15px;
-  color: #1f2937;
-  font-weight: 600;
+  font-size: 1.08rem;
+  color: #ecfdf5;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3967,9 +3979,12 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   padding: 14px 18px;
-  border: 2px solid #e5e7eb;
+  border: 1px solid rgba(150, 203, 171, 0.38);
   border-radius: 10px;
-  background: white;
+  background: linear-gradient(138deg,
+    rgba(174, 112, 35, 0.76) 0%,
+    rgba(124, 166, 74, 0.72) 100%);
+  color: #f7fff9;
   cursor: pointer;
   transition: all 0.2s ease;
   flex: 1;
@@ -3977,14 +3992,18 @@ onBeforeUnmount(() => {
 }
 
 .report-type-btn:hover {
-  border-color: #22c55e;
-  background: #f0fdf4;
+  border-color: rgba(182, 238, 201, 0.58);
+  transform: translateY(-1px);
+  filter: brightness(1.06) saturate(1.04);
 }
 
 .report-type-btn.active {
-  border-color: #16a34a;
-  background: #dcfce7;
-  color: #166534;
+  border-color: rgba(196, 246, 213, 0.76);
+  background: linear-gradient(138deg,
+    rgba(221, 126, 33, 0.92) 0%,
+    rgba(102, 182, 102, 0.9) 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(62, 116, 72, 0.28);
 }
 
 .report-type-btn:disabled {
@@ -3993,19 +4012,20 @@ onBeforeUnmount(() => {
 }
 
 .report-type-btn .btn-icon {
-  font-size: 24px;
+  font-size: 1.45rem;
   margin-bottom: 4px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
 }
 
 .report-type-btn .btn-text {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 0.85rem;
+  font-weight: 700;
 }
 
 .custom-date-toggle {
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid rgba(148, 196, 165, 0.26);
 }
 
 .checkbox-inline {
@@ -4013,8 +4033,9 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  font-size: 14px;
-  color: #374151;
+  font-size: 0.9rem;
+  color: #ecfdf5;
+  font-weight: 600;
 }
 
 .checkbox-inline input[type="checkbox"] {
@@ -4029,8 +4050,9 @@ onBeforeUnmount(() => {
   gap: 12px;
   margin-top: 12px;
   padding: 12px;
-  background: #f9fafb;
+  background: rgba(12, 32, 23, 0.58);
   border-radius: 8px;
+  border: 1px solid rgba(132, 182, 150, 0.24);
 }
 
 .date-input-group {
@@ -4041,16 +4063,18 @@ onBeforeUnmount(() => {
 
 .date-input-group label {
   font-size: 12px;
-  color: #6b7280;
-  font-weight: 500;
+  color: #cde7d7;
+  font-weight: 600;
 }
 
 .form-input-sm {
   padding: 8px 12px;
-  border: 1px solid #d1d5db;
+  border: 1px solid rgba(137, 188, 156, 0.38);
   border-radius: 6px;
   font-size: 13px;
   min-width: 140px;
+  background: rgba(11, 30, 22, 0.64);
+  color: #f0fff5;
 }
 
 .form-input-sm:focus {
@@ -4091,16 +4115,31 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  background: #f9fafb;
-  border-radius: 6px;
+  padding: 10px 12px;
+  background: linear-gradient(140deg,
+    rgba(18, 42, 31, 0.9) 0%,
+    rgba(23, 51, 38, 0.92) 100%);
+  border-radius: 10px;
+  border: 1px solid rgba(136, 186, 153, 0.32);
   cursor: pointer;
-  font-size: 13px;
-  transition: background 0.2s;
+  font-size: 0.88rem;
+  transition: all 0.2s;
+  box-shadow: inset 0 1px 0 rgba(184, 230, 201, 0.08);
 }
 
 .filter-checkbox:hover {
-  background: #f3f4f6;
+  border-color: rgba(178, 233, 196, 0.54);
+  background: linear-gradient(140deg,
+    rgba(22, 50, 36, 0.95) 0%,
+    rgba(26, 59, 43, 0.97) 100%);
+  transform: translateY(-1px);
+}
+
+.filter-checkbox span {
+  color: #f1fff7;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
 }
 
 .filter-checkbox input[type="checkbox"] {
@@ -4117,13 +4156,17 @@ onBeforeUnmount(() => {
 
 .orientation-setting {
   margin-bottom: 12px;
+  padding: 10px;
+  border: 1px solid rgba(136, 186, 153, 0.3);
+  border-radius: 10px;
+  background: rgba(14, 36, 26, 0.5);
 }
 
 .orientation-label {
   display: block;
   font-size: 12px;
   font-weight: 600;
-  color: #555;
+  color: #d8f3e3;
   margin-bottom: 6px;
 }
 
@@ -4135,27 +4178,32 @@ onBeforeUnmount(() => {
 .orient-btn {
   flex: 1;
   padding: 8px 10px;
-  border: 2px solid #e0e0e0;
+  border: 1px solid rgba(143, 194, 162, 0.4);
   border-radius: 8px;
-  background: #fafafa;
+  background: linear-gradient(135deg,
+    rgba(173, 108, 40, 0.78),
+    rgba(93, 168, 96, 0.78));
   cursor: pointer;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 0.88rem;
+  font-weight: 700;
   transition: all 0.2s;
   text-align: center;
-  color: #666;
+  color: #f6fff9;
 }
 
 .orient-btn:hover {
-  border-color: #16a34a;
-  background: #f0fdf4;
+  border-color: rgba(191, 242, 207, 0.72);
+  transform: translateY(-1px);
 }
 
 .orient-btn.active {
-  border-color: #16a34a;
-  background: #dcfce7;
-  color: #15803d;
+  border-color: rgba(201, 248, 215, 0.82);
+  background: linear-gradient(135deg,
+    rgba(220, 123, 31, 0.95),
+    rgba(89, 180, 97, 0.94));
+  color: #ffffff;
   font-weight: 600;
+  box-shadow: 0 6px 16px rgba(55, 110, 68, 0.3);
 }
 
 .btn-action {
@@ -4164,12 +4212,14 @@ onBeforeUnmount(() => {
   justify-content: center;
   gap: 8px;
   padding: 12px 16px;
-  border: none;
+  border: 1px solid rgba(152, 203, 171, 0.45);
   border-radius: 8px;
   cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
+  font-size: 0.95rem;
+  font-weight: 700;
   transition: all 0.2s;
+  color: #f6fff9;
+  box-shadow: 0 6px 16px rgba(7, 15, 11, 0.3);
 }
 
 .btn-action.print {
@@ -4190,21 +4240,26 @@ onBeforeUnmount(() => {
 }
 
 .btn-action.select-all {
-  background: #dbeafe;
-  color: #1e40af;
+  background: linear-gradient(135deg, rgba(212, 123, 39, 0.88), rgba(104, 173, 99, 0.88));
+  color: #f6fff9;
 }
 
 .btn-action.select-all:hover {
-  background: #bfdbfe;
+  filter: brightness(1.06);
 }
 
 .btn-action.clear {
-  background: #fee2e2;
-  color: #991b1b;
+  background: linear-gradient(135deg, rgba(183, 105, 35, 0.86), rgba(100, 160, 89, 0.84));
+  color: #fff6f6;
 }
 
 .btn-action.clear:hover {
-  background: #fecaca;
+  filter: brightness(1.06);
+}
+
+.btn-action .btn-icon {
+  font-size: 1.15rem;
+  line-height: 1;
 }
 
 /* Loading state */

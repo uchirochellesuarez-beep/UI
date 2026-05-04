@@ -92,8 +92,8 @@
                   class="password-toggle"
                   :aria-label="showPassword ? 'Hide password' : 'Show password'"
                 >
-                  <svg v-if="showPassword" viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  <svg v-else viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                  <svg v-if="showPassword" viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="#111111" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg v-else viewBox="0 0 24 24" width="1.2em" height="1.2em" fill="none" stroke="#111111" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
                 </button>
               </div>
             </div>
@@ -287,18 +287,18 @@ const handleForgotPassword = () => {
   position: relative;
   overflow: hidden;
   border-radius: 26px;
-  border: 1px solid rgba(116, 150, 128, 0.28);
+  border: 1px solid rgba(116, 150, 128, 0.38) !important;
   background: linear-gradient(155deg,
     rgba(24, 34, 29, 0.96) 0%,
     rgba(22, 31, 27, 0.94) 45%,
-    rgba(19, 28, 24, 0.96) 100%);
+    rgba(19, 28, 24, 0.96) 100%) !important;
   box-shadow:
     16px 16px 34px rgba(6, 10, 8, 0.65),
     -12px -12px 24px rgba(53, 72, 61, 0.34),
     inset 1px 1px 0 rgba(152, 186, 164, 0.12),
-    inset -1px -1px 0 rgba(6, 10, 8, 0.6);
-  backdrop-filter: blur(14px) saturate(125%);
-  -webkit-backdrop-filter: blur(14px) saturate(125%);
+    inset -1px -1px 0 rgba(6, 10, 8, 0.6) !important;
+  backdrop-filter: blur(14px) saturate(125%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(125%) !important;
 }
 
 .login-card::before {
@@ -323,6 +323,16 @@ const handleForgotPassword = () => {
   pointer-events: none;
 }
 
+.auth-form .form-input {
+  background: #ffffff !important;
+  color: #111111 !important;
+  border-color: #cbd5e1 !important;
+}
+
+.auth-form .form-input::placeholder {
+  color: #6b7280 !important;
+}
+
 .tagline-content,
 .form-header,
 .message,
@@ -337,6 +347,12 @@ const handleForgotPassword = () => {
   align-items: center;
   padding: 0.95rem 0.35rem;
   position: relative;
+  border-radius: 0;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .tagline-content {
@@ -406,6 +422,11 @@ const handleForgotPassword = () => {
   align-items: center;
   justify-content: center;
   padding: 0 1rem;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .login-card {
@@ -545,9 +566,11 @@ const handleForgotPassword = () => {
 }
 
 .password-toggle,
-.password-toggle svg {
-  color: rgba(255, 230, 180, 0.88);
-  stroke: rgba(255, 230, 180, 0.88);
+.password-toggle svg,
+.password-toggle svg * {
+  color: #111111 !important;
+  stroke: #111111 !important;
+  transition: none !important;
 }
 
 .password-toggle {
@@ -555,18 +578,28 @@ const handleForgotPassword = () => {
   right: 0.62rem;
   top: 50%;
   transform: translateY(-50%);
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  margin: 0;
   background: transparent;
   border: none;
   cursor: pointer;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  line-height: 1;
+}
+
+.password-toggle svg {
+  width: 1.2rem;
+  height: 1.2rem;
 }
 
 .password-toggle:hover,
 .password-toggle:hover svg {
-  color: #fff;
-  stroke: #fff;
+  color: #111111 !important;
+  stroke: #111111 !important;
 }
 
 .forgot-password {
@@ -712,12 +745,18 @@ const handleForgotPassword = () => {
 
 .form-footer {
   margin-top: auto;
-  border-top: 1px solid rgba(255, 210, 120, 0.22);
+  border-top: 1px solid rgba(134, 239, 172, 0.35);
   padding-top: 0.52rem;
   display: flex;
   justify-content: center;
-  color: rgba(255, 248, 220, 0.86);
+  color: rgba(227, 255, 238, 0.92);
   font-size: 0.72rem;
+  background: linear-gradient(140deg,
+    rgba(20, 78, 44, 0.36) 0%,
+    rgba(28, 110, 58, 0.28) 52%,
+    rgba(16, 62, 36, 0.4) 100%);
+  border-radius: 14px;
+  margin-bottom: 0.08rem;
 }
 
 .footer-cta {

@@ -1,8 +1,28 @@
 <template>
   <div class="sidebar-wrapper" v-if="!isNonMember">
     <!-- Sidebar Navigation -->
-    <nav class="sidebar">
-      <div class="backdrop-sidebar backdrop-theme"></div>
+    <nav :class="['sidebar', { 'farmer-theme': isFarmer }]">
+      <div class="backdrop-sidebar" :class="isFarmer ? 'backdrop-theme-farmer' : 'backdrop-theme'"></div>
+
+    <!-- Logo Header -->
+    <div class="sidebar-header">
+      <div class="calffa-logo-container">
+        <div class="logo-img-wrap">
+          <div class="logo-ring-outer"></div>
+          <div class="logo-ring-inner"></div>
+          <img
+            src="https://scontent.fmnl13-1.fna.fbcdn.net/v/t39.30808-6/411243320_122094170624159788_581456811999421475_n.jpg?_nc_cat=103&ccb=1-7&_nc_sid=1d70fc&_nc_eui2=AeGAHC8nGFR69KGLa3Bj5NDeaQjpj02fRzhpCOmPTZ9HOEElKNqZyHOOq_AiVjS68OfFi1ERGGx4t9QFoW9AuWML&_nc_ohc=uhG0vTsLfFgQ7kNvwEzILip&_nc_oc=AdovkplCbTv828lqfXfZTcNUb4vQt_LIote1S01UrkPDNbbrpEQ8KPL1vK2udMke9XE3C-HWpdUm8pzQ0NWQM6GX&_nc_zt=23&_nc_ht=scontent.fmnl13-1.fna&_nc_gid=Yw2QvQ8TqgwzJZUlIz91AA&_nc_ss=7a3a8&oh=00_Af0CYnGAFYYXrEIJrYq5-8F2FOnVrUgEePFkllP-zqKi4Q&oe=69EC42B5"
+            alt="CaLFFA Logo"
+            class="calffa-logo-img"
+          />
+        </div>
+        <div class="calffa-text">
+          <div class="calffa-brand">CaLFFA</div>
+          <div class="calffa-tagline">Cooperative · Farmers</div>
+          <div class="calffa-divider"></div>
+        </div>
+      </div>
+    </div>
 
     <!-- Navigation Sections with Grouped Items -->
     <div class="nav-sections">
@@ -342,10 +362,6 @@ const operationsItems = computed(() => {
     items.push({ text: "Machinery Financial", route: "/machinery-financial", icon: MoneyIcon });
   }
 
-  if (canViewBlockchainAudit.value) {
-    items.push({ text: 'Blockchain Verification', route: '/blockchain-verification', icon: DocumentIcon });
-  }
-
   // Share Capital (Savings) for farmer + financial officers
   if (['admin', 'farmer', 'treasurer', 'president'].includes(role)) {
     items.push({ text: 'Share Capital', route: '/share-capital', icon: BankIcon });
@@ -430,6 +446,15 @@ const isActiveRoute = (path) => {
   position: fixed !important;
 }
 
+.sidebar.farmer-theme {
+  background: linear-gradient(170deg, #4f3321 0%, #5f3f28 38%, #6d4a2f 70%, #7e5a39 100%);
+  border-right: 1px solid rgba(219, 178, 133, 0.3);
+  box-shadow:
+    14px 0 24px rgba(21, 13, 8, 0.58),
+    inset -1px 0 0 rgba(255, 233, 205, 0.06),
+    inset 1px 0 0 rgba(0, 0, 0, 0.35);
+}
+
 .sidebar .backdrop-sidebar {
   position: absolute;
   top: 0;
@@ -464,24 +489,35 @@ const isActiveRoute = (path) => {
 }
 
 .sidebar-header {
-  padding: 24px 20px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 22px 18px 20px;
+  border-bottom: 1px solid rgba(134, 239, 172, 0.18);
   position: relative;
-  background: rgba(0, 0, 0, 0.15);
-  margin-bottom: 8px;
+  background: linear-gradient(160deg, rgba(10, 22, 16, 0.95) 0%, rgba(16, 34, 24, 0.90) 100%);
+  margin-bottom: 0;
   z-index: 1;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
+  gap: 0;
+  overflow: hidden;
+}
+
+.sidebar-header::before {
+  content: '';
+  position: absolute;
+  top: -30px;
+  left: -30px;
+  width: 130px;
+  height: 130px;
+  background: radial-gradient(circle, rgba(74, 222, 128, 0.10) 0%, transparent 70%);
+  pointer-events: none;
 }
 
 .calffa-logo-container {
   display: flex;
   align-items: center;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
+  gap: 14px;
+  width: 100%;
 }
 
 .toggle-btn {
@@ -581,19 +617,105 @@ const isActiveRoute = (path) => {
   50% { transform: rotate(2deg); }
 }
 
+/* Logo image */
+.logo-img-wrap {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  overflow: visible;
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.logo-ring-outer {
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.7), rgba(74, 222, 128, 0.05), rgba(74, 222, 128, 0.6)) border-box;
+  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: destination-out;
+  mask-composite: exclude;
+  animation: spinRing 6s linear infinite;
+}
+
+.logo-ring-inner {
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(134, 239, 172, 0.30);
+  box-shadow:
+    0 0 0 1px rgba(74, 222, 128, 0.08),
+    inset 0 0 12px rgba(74, 222, 128, 0.06);
+}
+
+@keyframes spinRing {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.calffa-logo-img {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  border: 2.5px solid rgba(134, 239, 172, 0.60);
+  box-shadow:
+    0 0 18px rgba(74, 222, 128, 0.30),
+    0 4px 20px rgba(0, 0, 0, 0.60);
+  filter: brightness(1.08) saturate(1.15) contrast(1.04);
+  transition: filter 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+  position: relative;
+  z-index: 1;
+}
+
+.calffa-logo-img:hover {
+  filter: brightness(1.15) saturate(1.25) contrast(1.06);
+  box-shadow:
+    0 0 28px rgba(74, 222, 128, 0.45),
+    0 6px 24px rgba(0, 0, 0, 0.65);
+  transform: scale(1.06);
+}
+
+.calffa-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .calffa-brand {
   font-size: 20px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: white;
-  line-height: 1.2;
+  font-weight: 900;
+  letter-spacing: 2px;
+  background: linear-gradient(135deg, #ecfdf5 30%, #86efac 80%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.15;
+  text-shadow: none;
 }
 
 .calffa-tagline {
-  font-size: 11px;
-  color: rgba(255, 255, 255, 0.8);
+  font-size: 10.5px;
+  color: rgba(134, 239, 172, 0.70);
   font-weight: 500;
-  line-height: 1.2;
+  letter-spacing: 0.8px;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.calffa-divider {
+  margin-top: 6px;
+  height: 1.5px;
+  width: 80px;
+  background: linear-gradient(90deg, rgba(74, 222, 128, 0.55), transparent);
+  border-radius: 2px;
 }
 
 /* Navigation Sections */
@@ -628,6 +750,13 @@ const isActiveRoute = (path) => {
   border-radius: 10px;
   background: linear-gradient(145deg, rgba(31, 48, 38, 0.78), rgba(21, 34, 27, 0.78));
   box-shadow: inset 1px 1px 0 rgba(178, 208, 189, 0.08), inset -1px -1px 0 rgba(0, 0, 0, 0.3);
+}
+
+.sidebar.farmer-theme .section-header {
+  color: rgba(255, 236, 210, 0.9);
+  border: 1px solid rgba(222, 183, 139, 0.28);
+  background: linear-gradient(145deg, rgba(102, 70, 45, 0.82), rgba(75, 50, 33, 0.82));
+  box-shadow: inset 1px 1px 0 rgba(244, 220, 190, 0.08), inset -1px -1px 0 rgba(35, 22, 14, 0.32);
 }
 
 .section-icon {
@@ -675,6 +804,16 @@ const isActiveRoute = (path) => {
     inset 1px 1px 0 rgba(171, 201, 184, 0.1);
 }
 
+.sidebar.farmer-theme .nav-link {
+  color: rgba(255, 240, 219, 0.95);
+  border: 1px solid rgba(209, 172, 131, 0.24);
+  background: linear-gradient(145deg, rgba(95, 63, 40, 0.9), rgba(73, 48, 31, 0.88));
+  box-shadow:
+    8px 8px 14px rgba(20, 12, 8, 0.45),
+    -6px -6px 12px rgba(126, 89, 58, 0.26),
+    inset 1px 1px 0 rgba(242, 215, 181, 0.1);
+}
+
 .nav-link:hover {
   background: linear-gradient(145deg, rgba(36, 57, 45, 0.95), rgba(26, 42, 33, 0.95));
   color: #f7fff8;
@@ -684,6 +823,16 @@ const isActiveRoute = (path) => {
     10px 10px 16px rgba(7, 11, 9, 0.5),
     -8px -8px 14px rgba(48, 70, 56, 0.38),
     inset 1px 1px 0 rgba(196, 222, 208, 0.14);
+}
+
+.sidebar.farmer-theme .nav-link:hover {
+  background: linear-gradient(145deg, rgba(108, 72, 46, 0.95), rgba(85, 56, 36, 0.95));
+  color: #fff7ea;
+  border-color: rgba(233, 194, 148, 0.45);
+  box-shadow:
+    10px 10px 16px rgba(18, 10, 7, 0.52),
+    -8px -8px 14px rgba(136, 95, 62, 0.3),
+    inset 1px 1px 0 rgba(247, 223, 192, 0.13);
 }
 
 .nav-link:active {
@@ -710,6 +859,17 @@ const isActiveRoute = (path) => {
     inset 0 0 18px rgba(110, 231, 183, 0.16);
 }
 
+.sidebar.farmer-theme .active .nav-link {
+  color: #fffaf1;
+  border-color: rgba(238, 200, 153, 0.65);
+  background: linear-gradient(145deg, rgba(131, 86, 49, 0.95), rgba(104, 66, 38, 0.93));
+  box-shadow:
+    10px 10px 16px rgba(17, 10, 7, 0.5),
+    -8px -8px 14px rgba(143, 99, 64, 0.34),
+    inset 0 0 0 1px rgba(255, 228, 188, 0.2),
+    inset 0 0 16px rgba(255, 199, 122, 0.14);
+}
+
 .active .nav-link::before {
   content: '';
   position: absolute;
@@ -719,6 +879,10 @@ const isActiveRoute = (path) => {
   width: 4px;
   border-radius: 999px;
   background: linear-gradient(180deg, #facc15 0%, #86efac 100%);
+}
+
+.sidebar.farmer-theme .active .nav-link::before {
+  background: linear-gradient(180deg, #ffd08c 0%, #f0a855 100%);
 }
 
 .leaf-accent {
@@ -752,6 +916,11 @@ const isActiveRoute = (path) => {
   border: 1px solid rgba(140, 179, 156, 0.2);
 }
 
+.sidebar.farmer-theme .icon-component {
+  background: rgba(75, 49, 32, 0.62);
+  border: 1px solid rgba(207, 168, 124, 0.24);
+}
+
 .nav-link:hover .icon {
   transform: scale(1.1);
   background: rgba(255, 255, 255, 0.1);
@@ -760,6 +929,10 @@ const isActiveRoute = (path) => {
 .nav-link:hover .icon-component {
   transform: scale(1.1);
   background: rgba(61, 106, 80, 0.34);
+}
+
+.sidebar.farmer-theme .nav-link:hover .icon-component {
+  background: rgba(167, 114, 66, 0.36);
 }
 
 .nav-link:active .icon {
@@ -830,13 +1003,25 @@ const isActiveRoute = (path) => {
   background: rgba(9, 13, 11, 0.35);
 }
 
+.sidebar.farmer-theme::-webkit-scrollbar-track {
+  background: rgba(45, 28, 18, 0.4);
+}
+
 .sidebar::-webkit-scrollbar-thumb {
   background: linear-gradient(180deg, rgba(74, 222, 128, 0.45), rgba(250, 204, 21, 0.4));
   border-radius: 3px;
 }
 
+.sidebar.farmer-theme::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(242, 179, 106, 0.62), rgba(173, 113, 66, 0.55));
+}
+
 .sidebar::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(180deg, rgba(110, 231, 183, 0.6), rgba(252, 211, 77, 0.58));
+}
+
+.sidebar.farmer-theme::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, rgba(248, 196, 133, 0.72), rgba(194, 126, 73, 0.66));
 }
 
 /* Ensure sidebar width never changes */

@@ -96,6 +96,8 @@ onMounted(() => {
   } else if (isAgriculturist.value) {
     activeTab.value = 'distribution'
   }
+
+  /* Finishing polish */
   
   // Fetch stats for badges
   fetchStats()
@@ -205,6 +207,103 @@ const fetchStats = async () => {
   padding: 60px 20px;
 }
 
+
+/* Enhanced forest-green shell */
+.page-container {
+  background: transparent;
+}
+
+.page-header {
+  margin-bottom: 32px;
+  padding: 28px 32px;
+  text-align: center;
+  background: linear-gradient(145deg, rgba(18, 43, 29, 0.96), rgba(14, 33, 23, 0.95));
+  border: 1px solid rgba(126, 184, 145, 0.22);
+  border-radius: 26px;
+  box-shadow: 0 18px 36px rgba(5, 12, 8, 0.32);
+}
+
+.page-title {
+  color: #4ade80;
+  font-size: clamp(2rem, 2.8vw, 2.6rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+}
+
+.page-subtitle {
+  color: rgba(220, 252, 231, 0.78);
+  font-size: 1.05rem;
+}
+
+.tabs-container {
+  margin: 28px 0 30px;
+  padding: 16px 18px;
+  display: flex;
+  justify-content: center;
+  background: linear-gradient(145deg, rgba(66, 129, 92, 0.16), rgba(41, 88, 61, 0.18));
+  border: 1px solid rgba(126, 184, 145, 0.24);
+  border-radius: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.tabs {
+  display: flex;
+  gap: 12px;
+  border-bottom: none;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.tab-btn {
+  padding: 14px 26px;
+  background: linear-gradient(145deg, rgba(111, 85, 37, 0.78), rgba(91, 117, 70, 0.82));
+  border: 1px solid rgba(239, 213, 144, 0.26);
+  border-radius: 18px;
+  color: #f3f4f6;
+  font-size: 1rem;
+  font-weight: 700;
+  box-shadow: 0 8px 18px rgba(20, 25, 20, 0.18);
+  bottom: 0;
+}
+
+.tab-btn:hover {
+  color: #ffffff;
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+}
+
+.tab-btn.active {
+  color: #ffffff;
+  border-bottom-color: transparent;
+  background: linear-gradient(145deg, rgba(125, 92, 40, 0.92), rgba(90, 143, 96, 0.9));
+  border-color: rgba(255, 235, 179, 0.36);
+  box-shadow: 0 10px 24px rgba(18, 24, 18, 0.26);
+}
+
+.tab-badge {
+  background: rgba(59, 130, 246, 0.88);
+  color: #eff6ff;
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.82em;
+  font-weight: 800;
+}
+
+.tab-content {
+  margin-top: 18px;
+}
+
+.empty-state {
+  padding: 56px 24px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, rgba(18, 43, 29, 0.9), rgba(14, 33, 23, 0.88));
+  border: 1px solid rgba(126, 184, 145, 0.2);
+  box-shadow: 0 16px 30px rgba(5, 12, 8, 0.24);
+}
+
+.empty-state p {
+  color: rgba(220, 252, 231, 0.78);
+}
 .empty-icon {
   font-size: 4em;
   margin-bottom: 20px;
