@@ -1,0 +1,41 @@
+# Secrets — use .env.example files as templates
+.env
+.env.local
+.env.*.local
+!.env.example
+!**/.env.example
+
+# Dependencies
+node_modules/
+
+# Build
+dist/
+dist-ssr/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+*.egg-info/
+
+# Runtime uploads & logs
+System_calffa/backend/uploads/*
+!System_calffa/backend/uploads/.gitkeep
+System_calffa/api/logs/
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Tooling
+coverage/
+.cache/
+.npm/
